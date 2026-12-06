@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const logoImg = document.querySelector('aside .logo img');
 
     const LOGO_OSCURO = '/img/dashboard/logo.png';
-    const LOGO_CLARO = '/img/dashboard/logoNegro.png'; // Cambia esto por la ruta de tu logo en blanco/claro
+    const LOGO_CLARO = '/img/dashboard/logoNegro.png';
 
     if (!themeToggler) return;
 
@@ -22,7 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('koin-theme', esClaro ? 'light' : 'dark');
     }
 
-    // Cargar preferencia guardada (por defecto oscuro)
     const temaGuardado = localStorage.getItem('koin-theme');
     aplicarTema(temaGuardado === 'light');
 

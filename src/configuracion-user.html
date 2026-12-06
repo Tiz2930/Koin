@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/style.css">
+    <title>Koin - Configuración</title>
+</head>
+
+<body class="panel-control-body page-centered-section">
+    <div class="container single-panel-layout">
+        <aside>
+            <div class="top">
+                <div class="logo">
+                    <img src="/img/dashboard/logo.png" alt="Logo Koin">
+                    <h2><span>K</span>OIN</h2>
+                </div>
+                <div class="close" id="close-btn">
+                    <img src="/img/dashboard/close.svg" alt="Cerrar menú">
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <a href="cliente-panel.html">
+                    <img src="/img/dashboard/dashboard.svg" alt="">
+                    <h3>Mis cortes</h3>
+                </a>
+
+                <a href="configuracion-user.html" class="active">
+                    <img src="/img/dashboard/settings.svg" alt="">
+                    <h3>Configuración</h3>
+                </a>
+
+                <a href="#" id="sesion-cerrar">
+                    <img src="/img/dashboard/logout.svg" alt="">
+                    <h3>Cerrar sesión</h3>
+                </a>
+            </div>
+        </aside>
+
+        <div class="mobile-topbar">
+            <button id="menu-btn" type="button" aria-label="Abrir menú">
+                <img src="/img/dashboard/menu.svg" alt="">
+            </button>
+            <div class="theme-toggler" role="button" tabindex="0" aria-label="Cambiar tema">
+                <img src="/img/dashboard/sun.svg" alt="Modo claro">
+                <img src="/img/dashboard/moon.svg" alt="Modo oscuro" class="active">
+            </div>
+        </div>
+
+        <main class="dash-main">
+            <div class="centered-view">
+                <h1>Configuración</h1>
+
+                <div class="config-card centered-config-card">
+                    <form id="form-config-usuario">
+                        <div class="config-field">
+                            <label for="config-usuario-nombre">Nombre</label>
+                            <input type="text" id="config-usuario-nombre" value="Tiziano Schwindt" required>
+                        </div>
+
+                        <div class="config-field">
+                            <label for="config-usuario-telefono">Número de teléfono</label>
+                            <input type="text" id="config-usuario-telefono" inputmode="numeric" pattern="[0-9]*"
+                                maxlength="15" placeholder="Ej: 2284551234" autocomplete="tel" required>
+                        </div>
+
+                        <div class="section-actions">
+                            <button type="submit" class="koin-btn">Guardar cambios</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/js/cliente-panel.js"></script>
+    <script src="/js/theme.js"></script>
+</body>
+
+</html>

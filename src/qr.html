@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/style.css">
+    <title>Koin - Código QR</title>
+</head>
+
+<body class="panel-control-body page-centered-section">
+    <div class="container single-panel-layout">
+        <aside>
+            <div class="top">
+                <div class="logo">
+                    <img src="/img/dashboard/logo.png" alt="Logo Koin">
+                    <h2><span>K</span>OIN</h2>
+                </div>
+                <div class="close" id="close-btn">
+                    <img src="/img/dashboard/close.svg" alt="Cerrar menú">
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <a href="panel-control.html">
+                    <img src="/img/dashboard/dashboard.svg" alt="">
+                    <h3>Dashboard</h3>
+                </a>
+
+                <a href="pin.html">
+                    <img src="/img/dashboard/pin.svg" alt="">
+                    <h3>PIN</h3>
+                </a>
+
+                <a href="qr.html" class="active">
+                    <img src="/img/dashboard/qr.svg" alt="">
+                    <h3>QR</h3>
+                </a>
+
+                <a href="configuracion.html">
+                    <img src="/img/dashboard/settings.svg" alt="">
+                    <h3>Configuración</h3>
+                </a>
+
+                <a href="#" id="sesion-cerrar">
+                    <img src="/img/dashboard/logout.svg" alt="">
+                    <h3>Cerrar sesión</h3>
+                </a>
+            </div>
+        </aside>
+
+        <div class="mobile-topbar">
+            <button id="menu-btn" type="button" aria-label="Abrir menú">
+                <img src="/img/dashboard/menu.svg" alt="">
+            </button>
+            <div class="theme-toggler" role="button" tabindex="0" aria-label="Cambiar tema">
+                <img src="/img/dashboard/sun.svg" alt="Modo claro">
+                <img src="/img/dashboard/moon.svg" alt="Modo oscuro" class="active">
+            </div>
+        </div>
+
+        <main class="dash-main">
+            <div class="centered-view">
+                <h1>Código QR de la barbería</h1>
+
+                <div class="insights centered-insights">
+                    <div class="qr">
+                        <img src="/img/dashboard/qr.svg" alt="">
+                        <div class="middle">
+                            <div class="left">
+                                <h3>QR de fidelización</h3>
+                                <img src="/img/dashboard/images.png" alt="QR de la barbería">
+                            </div>
+                        </div>
+                        <p class="section-link-box">
+                            Enlace de clientes: <strong id="qr-url-texto">koin.app/barberia/timoteo-cuts</strong>
+                        </p>
+                        <div class="section-actions">
+                            <button type="button" class="koin-btn" id="btn-copiar-qr">Copiar enlace</button>
+                            <a href="/img/dashboard/images.png" download="koin-qr-barberia.png"
+                                class="koin-btn-outline">Descargar QR</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/js/panel-control.js"></script>
+    <script src="/js/theme.js"></script>
+</body>
+
+</html>

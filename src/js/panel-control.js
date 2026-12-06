@@ -1,30 +1,35 @@
-document.getElementById('sesion-cerrar').addEventListener('click', function (e) {
-    e.preventDefault(); // Evita que el enlace recargue o mueva la página por el href="#"
+document.addEventListener('DOMContentLoaded', () => {
+    const logoutBtn = document.getElementById('sesion-cerrar');
 
-    Swal.fire({
-        title: "¿Estás seguro?",
-        text: "Se cerrará tu sesión actual.",
-        icon: "warning",
-        background: "#111315", // Color de fondo del modal (puedes usar hex, rgb, rgba o nombre de color)
-        color: "#f8fafc",      // Color del texto para que se lea bien sobre el fondo oscuro
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Sí, cerrar sesión",
-        cancelButtonText: "Cancelar"
-    }).then((result) => {
-        if (result.isConfirmed) {
-            // Aquí pones la lógica para cerrar sesión, por ejemplo redirigir al logout:
-            window.location.href = "index.html";
-        }
-    });
-});
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', (e) => {
+            e.preventDefault();
 
-const sidebarLinks = document.querySelectorAll('.sidebar a');
+            Swal.fire({
+                title: "¿Estás seguro?",
+                text: "Se cerrará tu sesión actual.",
+                icon: "warning",
+                background: "#111315",
+                color: "#f8fafc",
+                showCancelButton: true,
+                confirmButtonColor: "#3085d6",
+                cancelButtonColor: "#d33",
+                confirmButtonText: "Sí, cerrar sesión",
+                cancelButtonText: "Cancelar"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = "index.html";
+                }
+            });
+        });
+    }
 
-sidebarLinks.forEach(link => {
-    link.addEventListener('click', () => {
-        sidebarLinks.forEach(item => item.classList.remove('active'));
-        link.classList.add('active');
+    const sidebarLinks = document.querySelectorAll('.sidebar a');
+
+    sidebarLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+            sidebarLinks.forEach((item) => item.classList.remove('active'));
+            link.classList.add('active');
+        });
     });
 });
