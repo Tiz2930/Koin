@@ -20,6 +20,17 @@
     --color-text: #F5F5F0;
     --color-muted: #858B8C;
     --color-border: #383D3E;
+    --color-light: rgba(0, 0, 0, 0.35);
+
+    --card-border-radius: 2rem;
+    --border-radius-1: 0.4rem;
+    --border-radius-2: 0.8rem;
+    --border-radius-3: 1.2rem;
+
+    --card-padding: 1.8rem;
+    --padding-1: 1.2rem;
+
+    --box-shadow: 0 2rem 3rem var(--color-light);
 }
 
 * {
@@ -27,23 +38,36 @@
     padding: 0;
     box-sizing: border-box;
     font-family: var(--font-primary);
+    list-style: none;
+    border: 0;
 }
 
 body {
-    display: flex;
-    justify-content: center;
-    align-items: center;
     background-color: var(--color-background);
-    color: var(--color-text);
-    min-height: 100vh;
     background-image:
         radial-gradient(circle at 80% 85%, rgba(197, 243, 106, 0.10), transparent 45%),
         radial-gradient(rgba(133, 139, 140, 0.20) 1px, transparent 1px);
     background-size: 100% 100%, 24px 24px;
+    color: var(--color-text);
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* =========================================
+   LOGIN Y REGISTER
+   ========================================= */
+
+.panel-login {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--color-text);
+    min-height: 100vh;
+    padding: 20px;
 }
 
 .wrapper {
     width: 380px;
+    max-width: 100%;
     color: var(--color-text);
     border: 1px solid var(--color-border);
     border-radius: 16px;
@@ -51,28 +75,36 @@ body {
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
     background-color: rgba(41, 45, 46, 0.84);
     backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px)
+    -webkit-backdrop-filter: blur(12px);
 }
 
-.wrapper h1, h3,
-span {
+.wrapper h1 {
     font-size: 36px;
     text-align: center;
     font-family: var(--font-logo);
     font-weight: var(--font-bold);
     color: var(--color-text);
-    margin-bottom: 10px;
+    margin-bottom: 4px;
 }
 
-.wrapper span {
+.wrapper h1 span {
     color: var(--color-primary);
+}
+
+.wrapper h3 {
+    font-size: 16px;
+    text-align: center;
+    font-family: var(--font-heading);
+    font-weight: var(--font-semibold);
+    color: var(--color-muted);
+    margin-bottom: 20px;
 }
 
 .wrapper .input-box {
     position: relative;
     width: 100%;
     height: 50px;
-    margin: 25px 0;
+    margin: 18px 0;
 }
 
 .input-box input {
@@ -92,12 +124,21 @@ span {
     color: var(--color-muted);
 }
 
-/* Estado activo / foco del input */
 .input-box input:focus {
     border-color: var(--color-primary);
 }
 
-/* ICONOS DENTRO DE LOS INPUTS */
+.slug-preview {
+    font-size: 12.5px;
+    color: var(--color-muted);
+    margin: -10px 0 16px 14px;
+}
+
+.slug-preview span {
+    color: var(--color-primary);
+    font-weight: var(--font-semibold);
+}
+
 .input-box img,
 .input-box svg {
     position: absolute;
@@ -110,12 +151,10 @@ span {
     transition: all 0.25s ease;
 }
 
-/* Por defecto: Gris secundario (#858B8C) */
 .input-box img {
     filter: brightness(0) saturate(100%) invert(58%) sepia(4%) saturate(263%) hue-rotate(140deg) brightness(93%) contrast(88%);
 }
 
-/* Al hacer foco en el input: Verde lima (#C5F36A) */
 .input-box:focus-within img {
     filter: brightness(0) saturate(100%) invert(91%) sepia(24%) saturate(857%) hue-rotate(33deg) brightness(102%) contrast(92%);
 }
@@ -153,7 +192,6 @@ span {
     text-decoration: underline;
 }
 
-/* BOTÓN PRINCIPAL*/
 .wrapper .btn {
     width: 100%;
     height: 46px;
@@ -164,8 +202,8 @@ span {
     cursor: pointer;
     font-size: 16px;
     color: var(--color-surface);
-    /* #292D2E según tu paleta */
     font-weight: var(--font-bold);
+    margin-top: 6px;
     transition: transform 0.15s ease, filter 0.2s ease;
 }
 
@@ -193,4 +231,695 @@ span {
 
 .registro p a:hover {
     text-decoration: underline;
+}
+
+/* =========================================
+   DASHBOARD BARBEROS
+   ========================================= */
+
+.panel-control-body {
+    width: 100%;
+    min-height: 100vh;
+    font-family: var(--font-primary);
+    font-size: 0.88rem;
+    user-select: none;
+    overflow-x: hidden;
+}
+
+.container {
+    display: grid;
+    width: 95%;
+    margin: 0 auto;
+    gap: 1.8rem;
+    grid-template-columns: 14rem auto 23rem;
+}
+
+.profile-photo {
+    width: 2.8rem;
+    height: 2.8rem;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+/* ASIDE / BARRA LATERAL */
+aside {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+aside .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.4rem;
+}
+
+aside .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+aside .logo img {
+    width: 30px;
+    height: 30px;
+}
+
+aside .logo h2 {
+    color: var(--color-text);
+    font-family: var(--font-logo);
+}
+
+aside .logo span {
+    color: var(--color-primary);
+}
+
+aside .close {
+    display: none;
+    cursor: pointer;
+}
+
+/* NAVEGACIÓN DEL SIDEBAR */
+aside .sidebar {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    margin-top: 3rem;
+    padding-bottom: 1.5rem;
+}
+
+aside .sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 3.5rem;
+    padding-left: 2rem;
+    color: var(--color-text);
+    text-decoration: none;
+    transition: all 300ms ease;
+}
+
+aside .sidebar a img {
+    width: 1.4rem;
+    height: 1.4rem;
+    filter: brightness(0) saturate(100%) invert(58%) sepia(4%) saturate(263%) hue-rotate(140deg) brightness(93%) contrast(88%);
+    transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+aside .sidebar a h3 {
+    font-weight: var(--font-medium);
+    font-size: 0.87rem;
+}
+
+aside .sidebar a span {
+    font-size: 1.6rem;
+}
+
+aside .sidebar a#sesion-cerrar {
+    margin-top: auto;
+}
+
+aside .sidebar a.active {
+    color: var(--color-primary);
+    margin-left: 0;
+}
+
+aside .sidebar a.active img {
+    filter: brightness(0) saturate(100%) invert(91%) sepia(24%) saturate(857%) hue-rotate(33deg) brightness(102%) contrast(92%);
+}
+
+aside .sidebar a:hover {
+    margin-left: 0.5rem;
+}
+
+/* =========================================
+   PANEL PRINCIPAL
+   ========================================= */
+
+.dash-main {
+    margin-top: 1.4rem;
+    padding: 0 1.5rem 2rem;
+    width: 100%;
+}
+
+.dash-main > h1 {
+    font-family: var(--font-heading);
+    font-size: 1.75rem;
+    font-weight: var(--font-bold);
+    color: var(--color-text);
+}
+
+/* Selector de fecha */
+.date {
+    display: inline-block;
+    border-radius: 10px;
+    margin-top: 1rem;
+    padding: 0.45rem 0.9rem 0.45rem 0;
+}
+
+.date input[type='date'] {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text);
+    font-family: var(--font-primary);
+    font-size: 0.9rem;
+    padding: 0.4rem 0.7rem;
+    outline: none;
+    transition: border-color 0.2s ease, background-color 0.25s ease;
+}
+
+.date input[type='date']:focus {
+    border-color: var(--color-primary);
+}
+
+/* Grilla de tarjetas (Clientes, PIN, QR) */
+.insights {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+
+.insights > div {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    padding: 1.5rem;
+    border-radius: 16px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
+}
+
+.insights > div:hover {
+    transform: translateY(-2px);
+    border-color: rgba(197, 243, 106, 0.45);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* Ícono circular superior */
+.insights > div > img:first-child {
+    width: 44px;
+    height: 44px;
+    padding: 0.6rem;
+    border-radius: 50%;
+    background-color: rgba(197, 243, 106, 0.12);
+    filter: brightness(0) saturate(100%) invert(91%) sepia(24%) saturate(857%) hue-rotate(33deg) brightness(102%) contrast(92%);
+}
+
+/* Contenido interno de la tarjeta */
+.insights > div .middle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.75rem;
+}
+
+.insights h3 {
+    margin: 0.5rem 0 0.35rem;
+    font-family: var(--font-heading);
+    font-size: 0.95rem;
+    font-weight: var(--font-semibold);
+    color: var(--color-muted);
+}
+
+.insights .clientes h1 {
+    font-size: 2rem;
+    font-weight: var(--font-bold);
+    color: var(--color-text);
+}
+
+.insights .pin h1 {
+    font-family: var(--font-logo);
+    font-size: 2.2rem;
+    font-weight: var(--font-bold);
+    letter-spacing: 0.18em;
+    color: var(--color-primary);
+}
+
+.insights .qr img[alt="QR de la barbería"] {
+    display: block;
+    width: 110px;
+    height: 110px;
+    margin-top: 0.5rem;
+    border-radius: 10px;
+    background-color: var(--color-text);
+    padding: 6px;
+}
+
+/* =========================================
+   CANJEOS
+   ========================================= */
+
+.canjeos {
+    margin-top: 2rem;
+}
+
+.canjeos h2 {
+    margin-bottom: 0.8rem;
+    color: var(--color-text);
+    font-family: var(--font-heading);
+}
+
+.canjeos table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-3);
+    text-align: center;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    transition: all 300ms ease;
+    overflow: hidden;
+}
+
+.canjeos table:hover {
+    box-shadow: none;
+}
+
+.canjeos table thead th {
+    padding: 0.9rem 0.75rem;
+    color: var(--color-muted);
+    font-weight: var(--font-semibold);
+    font-size: 0.85rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.canjeos table tbody td,
+.dash-main table tbody td {
+    height: 2.8rem;
+    padding: 0.6rem 0.75rem;
+    color: var(--color-text);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.canjeos table tbody tr:last-child td,
+.dash-main table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.canjeos table tbody td.warning {
+    color: #F5C451;
+    font-weight: var(--font-medium);
+}
+
+.canjeos table tbody td.primary {
+    color: var(--color-primary);
+    font-weight: var(--font-semibold);
+    cursor: pointer;
+}
+
+.canjeos > a {
+    display: inline-block;
+    margin-top: 1rem;
+    color: var(--color-primary);
+    font-weight: var(--font-semibold);
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+}
+
+.canjeos > a:hover {
+    text-decoration: underline;
+    opacity: 0.9;
+}
+
+/* =========================================
+   DERECHA
+   ========================================= */
+
+.right {
+    margin-top: 1.4rem;
+    color: var(--color-text);
+}
+
+.right .top {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.right .top button {
+    display: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+/* SWITCH DE TEMA (SOL / LUNA) */
+.right .theme-toggler {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.22rem;
+    height: 2.1rem;
+    width: 4.5rem;
+    cursor: pointer;
+    border-radius: var(--border-radius-2);
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.right .theme-toggler img {
+    width: 50%;
+    height: 100%;
+    padding: 0.28rem;
+    object-fit: contain;
+    border-radius: calc(var(--border-radius-2) - 3px);
+    background-color: transparent;
+    border: 1px solid transparent;
+    opacity: 0.45;
+    filter: brightness(0) invert(1);
+    transition: background-color 0.25s ease, border-color 0.25s ease, filter 0.25s ease, opacity 0.25s ease, box-shadow 0.25s ease;
+}
+
+.right .theme-toggler img:hover {
+    opacity: 0.8;
+}
+
+.right .theme-toggler img.active,
+body.light-theme .right .theme-toggler img.active {
+    background-color: rgba(197, 243, 106, 0.32);
+    border-color: rgba(197, 243, 106, 0.65);
+    box-shadow: inset 0 0 10px rgba(197, 243, 106, 0.18);
+    opacity: 1;
+    filter: brightness(0) invert(1);
+}
+
+.right .top .profile {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    text-align: right;
+}
+
+.right .top .profile .info p {
+    color: var(--color-text);
+}
+
+.right .top .profile .info small {
+    color: var(--color-muted);
+}
+
+.right .profile-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-background);
+    border: 1px solid var(--color-border);
+}
+
+.right .profile-photo img {
+    width: 60%;
+    height: 60%;
+    object-fit: contain;
+    filter: brightness(0) saturate(100%) invert(58%) sepia(4%) saturate(263%) hue-rotate(140deg) brightness(93%) contrast(88%);
+}
+
+/* =========================================
+   CLIENTES RECIENTES
+   ========================================= */
+
+.right .recent-updates {
+    margin-top: 2rem;
+}
+
+.right .recent-updates h2 {
+    margin-bottom: 0.9rem;
+    color: var(--color-text);
+    font-family: var(--font-heading);
+}
+
+.right .recent-updates .updates {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    background: transparent;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+    margin-bottom: 0.85rem;
+}
+
+.right .recent-updates .updates:last-child {
+    margin-bottom: 0;
+}
+
+.right .recent-updates .updates .update {
+    display: grid;
+    grid-template-columns: 2.8rem auto;
+    align-items: center;
+    gap: 1rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    padding: 1rem 1.25rem;
+    border-radius: var(--border-radius-3);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
+}
+
+.right .recent-updates .updates .update:hover {
+    transform: translateY(-2px);
+    border-color: rgba(197, 243, 106, 0.45);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+}
+
+.right .recent-updates .updates .update .message p {
+    color: var(--color-text);
+    line-height: 1.4;
+    font-size: 0.86rem;
+}
+
+.right .recent-updates .updates .update .message b {
+    color: var(--color-primary);
+    font-weight: var(--font-semibold);
+}
+
+/* =========================================
+   MODO CLARO
+   ========================================= */
+
+body.light-theme {
+    --color-primary: #6D9E18;
+    --color-background: #F2F4F0;
+    --color-surface: #FFFFFF;
+    --color-text: #141718;
+    --color-muted: #5E6567;
+    --color-border: #DFE3DC;
+    --color-light: rgba(20, 23, 24, 0.06);
+
+    background-color: var(--color-background);
+    background-image:
+        radial-gradient(circle at 80% 85%, rgba(163, 224, 54, 0.18), transparent 45%),
+        radial-gradient(rgba(94, 101, 103, 0.18) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
+}
+
+body.light-theme .insights > div,
+body.light-theme .canjeos table,
+body.light-theme .right .recent-updates .updates .update {
+    box-shadow: 0 6px 20px rgba(20, 23, 24, 0.06);
+}
+
+body.light-theme .insights > div:hover,
+body.light-theme .right .recent-updates .updates .update:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 8px 24px rgba(109, 158, 24, 0.14);
+}
+
+body.light-theme .insights > div > img:first-child {
+    background-color: rgba(109, 158, 24, 0.12);
+    filter: brightness(0) saturate(100%) invert(53%) sepia(57%) saturate(584%) hue-rotate(41deg) brightness(93%) contrast(91%);
+}
+
+body.light-theme aside .sidebar a.active img {
+    filter: brightness(0) saturate(100%) invert(53%) sepia(57%) saturate(584%) hue-rotate(41deg) brightness(93%) contrast(91%);
+}
+
+body.light-theme .canjeos table tbody td.warning {
+    color: #C48A12;
+    font-weight: var(--font-semibold);
+}
+
+body.light-theme .insights .qr img[alt="QR de la barbería"] {
+    border: 1px solid var(--color-border);
+}
+
+body.light-theme .right .theme-toggler {
+    background-color: var(--color-surface);
+    border-color: var(--color-border);
+}
+
+body.light-theme .right .theme-toggler img:not(.active) {
+    opacity: 0.45;
+    filter: brightness(0) saturate(100%) invert(10%);
+}
+
+body.light-theme .right .top button img,
+body.light-theme aside .close img {
+    filter: brightness(0) saturate(100%) invert(15%);
+}
+
+body.light-theme .wrapper .btn {
+    color: #111315;
+}
+
+/* =========================================
+   MEDIA QUERYS
+   ========================================= */
+
+@media screen and (max-width: 1200px) {
+    .container {
+        width: 94%;
+        grid-template-columns: 7rem auto 23rem;
+    }
+
+    aside .logo h2 {
+        display: none;
+    }
+
+    aside .sidebar h3 {
+        display: none;
+    }
+
+    aside .sidebar a {
+        width: 5.6rem;
+    }
+
+    aside .sidebar a:last-child {
+        position: relative;
+        margin-top: 1.8rem;
+    }
+
+    .dash-main .insights {
+        grid-template-columns: 1fr;
+        gap: 1.2rem;
+    }
+
+    .dash-main .canjeos {
+        width: 94%;
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        margin: 2rem 0 0 8.8rem;
+    }
+
+    .dash-main .canjeos table {
+        width: 83vh;
+    }
+
+    .dash-main table tbody tr td:last-child,
+    .dash-main table tbody tr td:first-child {
+        display: none;
+    }
+}
+
+/* =========================================
+   MEDIA QUERYS Mobile
+   ========================================= */
+
+@media screen and (max-width: 768px) {
+    .container {
+        width: 100%;
+        grid-template-columns: 1fr;
+    }
+
+    aside {
+        position: fixed;
+        background-color: var(--color-surface);
+        left: 0;
+        width: 18rem;
+        z-index: 3;
+        box-shadow: 1rem 3rem 4rem var(--color-light);
+        height: 100vh;
+        padding-right: var(--card-padding);
+        display: none;
+    }
+
+    aside.show-menu {
+        display: flex;
+    }
+
+    aside .logo {
+        margin-left: 1rem;
+    }
+
+    aside .logo h2 {
+        display: inline;
+    }
+
+    aside .sidebar h3 {
+        display: inline;
+    }
+
+    aside .sidebar a {
+        width: 100%;
+        height: 3.4rem;
+    }
+
+    aside .sidebar a:last-child {
+        position: absolute;
+        bottom: 5rem;
+    }
+
+    aside .close {
+        display: inline-block;
+        cursor: pointer;
+    }
+
+    .dash-main {
+        margin-top: 8rem;
+        padding: 0 1rem;
+    }
+
+    .dash-main .canjeos {
+        position: relative;
+        margin: 3rem 0 0 0;
+        width: 100%;
+    }
+
+    .dash-main .canjeos table {
+        width: 100%;
+        margin: 0;
+    }
+
+    .right {
+        width: 94%;
+        margin: 0 auto 4rem;
+    }
+
+    .right .top {
+        position: fixed;
+        top: 0;
+        left: 0;
+        align-items: center;
+        padding: 0 0.8rem;
+        height: 4.6rem;
+        background-color: var(--color-background);
+        width: 100%;
+        margin: 0;
+        z-index: 2;
+        box-shadow: 0 1rem 1rem var(--color-light);
+    }
+
+    .right .top .theme-toggler {
+        width: 4.4rem;
+        position: absolute;
+        left: 66px;
+    }
+
+    .right .top button {
+        display: inline-block;
+        background: transparent;
+        cursor: pointer;
+        color: var(--color-text);
+        position: absolute;
+        left: 1rem;
+    }
+
+    .right .top button img {
+        font-size: 2rem;
+    }
 }
