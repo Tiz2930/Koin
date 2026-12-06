@@ -53,6 +53,79 @@ body {
 }
 
 /* =========================================
+   SKELETON LOADING
+   ========================================= */
+
+@keyframes skeleton-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.skeleton {
+    position: relative;
+    color: transparent !important;
+    border-radius: 8px;
+    background: linear-gradient(
+        90deg,
+        var(--color-surface) 25%,
+        var(--color-border) 50%,
+        var(--color-surface) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.35s ease-in-out infinite;
+    pointer-events: none;
+    user-select: none;
+}
+
+.skeleton img {
+    opacity: 0;
+}
+
+.skeleton-line {
+    display: inline-block;
+    min-width: 7.5rem;
+    height: 1.15em;
+    vertical-align: middle;
+}
+
+.skeleton-num {
+    display: inline-block;
+    min-width: 4.5rem;
+    height: 2.1rem;
+    vertical-align: middle;
+}
+
+.skeleton-qr {
+    display: block;
+    width: 110px;
+    height: 110px;
+    margin-top: 0.5rem;
+    border-radius: 10px;
+}
+
+.skeleton-row {
+    display: inline-block;
+    height: 1rem;
+    width: 85%;
+    vertical-align: middle;
+}
+
+body.light-theme .skeleton {
+    background: linear-gradient(
+        90deg,
+        #E6EAE4 25%,
+        #D4D9D1 50%,
+        #E6EAE4 75%
+    );
+    background-size: 200% 100%;
+}
+
+/* =========================================
    LOGIN Y REGISTER
    ========================================= */
 
@@ -373,8 +446,8 @@ aside .sidebar a:hover {
     min-width: 0;
 }
 
-.dash-main > h1,
-.centered-view > h1 {
+.dash-main>h1,
+.centered-view>h1 {
     font-family: var(--font-heading);
     font-size: 1.75rem;
     font-weight: var(--font-bold);
@@ -398,7 +471,7 @@ aside .sidebar a:hover {
     align-items: center;
 }
 
-.centered-view > h1 {
+.centered-view>h1 {
     text-align: center;
     margin-bottom: 0.5rem;
 }
@@ -446,7 +519,7 @@ aside .sidebar a:hover {
     margin-top: 1rem;
 }
 
-.insights > div {
+.insights>div {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     padding: 1.5rem;
@@ -455,14 +528,14 @@ aside .sidebar a:hover {
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
 }
 
-.insights > div:hover {
+.insights>div:hover {
     transform: translateY(-2px);
     border-color: rgba(197, 243, 106, 0.45);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 
 /* Ícono circular superior */
-.insights > div > img:first-child {
+.insights>div>img:first-child {
     width: 44px;
     height: 44px;
     padding: 0.6rem;
@@ -472,14 +545,14 @@ aside .sidebar a:hover {
 }
 
 /* Contenido interno de la tarjeta */
-.insights > div .middle {
+.insights>div .middle {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-top: 0.75rem;
 }
 
-.insights > div .middle .left {
+.insights>div .middle .left {
     width: 100%;
 }
 
@@ -578,7 +651,7 @@ aside .sidebar a:hover {
     cursor: pointer;
 }
 
-.canjeos > a {
+.canjeos>a {
     display: inline-block;
     margin-top: 1rem;
     color: var(--color-primary);
@@ -587,7 +660,7 @@ aside .sidebar a:hover {
     transition: opacity 0.2s ease;
 }
 
-.canjeos > a:hover {
+.canjeos>a:hover {
     text-decoration: underline;
     opacity: 0.9;
 }
@@ -988,20 +1061,20 @@ body.light-theme {
     background-size: 100% 100%, 24px 24px;
 }
 
-body.light-theme .insights > div,
+body.light-theme .insights>div,
 body.light-theme .canjeos table,
 body.light-theme .config-card,
 body.light-theme .right .recent-updates .updates .update {
     box-shadow: 0 6px 20px rgba(20, 23, 24, 0.06);
 }
 
-body.light-theme .insights > div:hover,
+body.light-theme .insights>div:hover,
 body.light-theme .right .recent-updates .updates .update:hover {
     border-color: var(--color-primary);
     box-shadow: 0 8px 24px rgba(109, 158, 24, 0.14);
 }
 
-body.light-theme .insights > div > img:first-child {
+body.light-theme .insights>div>img:first-child {
     background-color: rgba(109, 158, 24, 0.12);
     filter: brightness(0) saturate(100%) invert(53%) sepia(57%) saturate(584%) hue-rotate(41deg) brightness(93%) contrast(91%);
 }
@@ -1107,6 +1180,7 @@ body.light-theme aside .close img {
    ========================================= */
 
 @media screen and (max-width: 768px) {
+
     .container,
     .container.single-panel-layout {
         width: 100%;

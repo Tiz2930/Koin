@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="./css/style.css">
     <title>Koin - PIN del día</title>
 </head>
 
@@ -13,37 +13,37 @@
         <aside>
             <div class="top">
                 <div class="logo">
-                    <img src="/img/dashboard/logo.png" alt="Logo Koin">
+                    <img src="./img/dashboard/logo.png" alt="Logo Koin">
                     <h2><span>K</span>OIN</h2>
                 </div>
                 <div class="close" id="close-btn">
-                    <img src="/img/dashboard/close.svg" alt="Cerrar menú">
+                    <img src="./img/dashboard/close.svg" alt="Cerrar menú">
                 </div>
             </div>
 
             <div class="sidebar">
                 <a href="panel-control.html">
-                    <img src="/img/dashboard/dashboard.svg" alt="">
+                    <img src="./img/dashboard/dashboard.svg" alt="">
                     <h3>Dashboard</h3>
                 </a>
 
                 <a href="pin.html" class="active">
-                    <img src="/img/dashboard/pin.svg" alt="">
+                    <img src="./img/dashboard/pin.svg" alt="">
                     <h3>PIN</h3>
                 </a>
 
                 <a href="qr.html">
-                    <img src="/img/dashboard/qr.svg" alt="">
+                    <img src="./img/dashboard/qr.svg" alt="">
                     <h3>QR</h3>
                 </a>
 
                 <a href="configuracion.html">
-                    <img src="/img/dashboard/settings.svg" alt="">
+                    <img src="./img/dashboard/settings.svg" alt="">
                     <h3>Configuración</h3>
                 </a>
 
                 <a href="#" id="sesion-cerrar">
-                    <img src="/img/dashboard/logout.svg" alt="">
+                    <img src="./img/dashboard/logout.svg" alt="">
                     <h3>Cerrar sesión</h3>
                 </a>
             </div>
@@ -51,11 +51,11 @@
 
         <div class="mobile-topbar">
             <button id="menu-btn" type="button" aria-label="Abrir menú">
-                <img src="/img/dashboard/menu.svg" alt="">
+                <img src="./img/dashboard/menu.svg" alt="">
             </button>
             <div class="theme-toggler" role="button" tabindex="0" aria-label="Cambiar tema">
-                <img src="/img/dashboard/sun.svg" alt="Modo claro">
-                <img src="/img/dashboard/moon.svg" alt="Modo oscuro" class="active">
+                <img src="./img/dashboard/sun.svg" alt="Modo claro">
+                <img src="./img/dashboard/moon.svg" alt="Modo oscuro" class="active">
             </div>
         </div>
 
@@ -65,14 +65,15 @@
 
                 <div class="insights centered-insights">
                     <div class="pin">
-                        <img src="/img/dashboard/pin.svg" alt="">
+                        <img src="./img/dashboard/pin.svg" alt="">
                         <div class="middle">
                             <div class="left">
                                 <h3>PIN activo hoy</h3>
-                                <h1 id="pin-actual">4829</h1>
+                                <h1 id="pin-actual" class="skeleton skeleton-num">0000</h1>
                             </div>
                         </div>
-                        <p class="section-helper">Los clientes usan este código en el local para sumar su corte del día (1 por jornada).</p>
+                        <p class="section-helper">Los clientes usan este código en el local para sumar su corte del día
+                            (1 por jornada).</p>
                         <div class="section-actions">
                             <button type="button" class="koin-btn" id="btn-generar-pin">Generar nuevo PIN</button>
                             <button type="button" class="koin-btn-outline" id="btn-copiar-pin">Copiar PIN</button>
@@ -84,8 +85,10 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="/js/panel-control.js"></script>
-    <script src="/js/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./js/supabase.js"></script>
+    <script src="./js/panel-control.js"></script>
+    <script src="./js/theme.js"></script>
 </body>
 
 </html>

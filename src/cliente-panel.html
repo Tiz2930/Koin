@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="./css/style.css">
     <title>Koin - Mi panel</title>
 </head>
 
@@ -13,60 +13,58 @@
         <aside>
             <div class="top">
                 <div class="logo">
-                    <img src="/img/dashboard/logo.png" alt="Logo Koin">
+                    <img src="./img/dashboard/logo.png" alt="Logo Koin">
                     <h2><span>K</span>OIN</h2>
                 </div>
                 <div class="close" id="close-btn">
-                    <img src="/img/dashboard/close.svg" alt="Cerrar menú">
+                    <img src="./img/dashboard/close.svg" alt="Cerrar menú">
                 </div>
             </div>
 
             <div class="sidebar">
                 <a href="cliente-panel.html" class="active">
-                    <img src="/img/dashboard/dashboard.svg" alt="">
+                    <img src="./img/dashboard/dashboard.svg" alt="">
                     <h3>Mis cortes</h3>
                 </a>
 
                 <a href="configuracion-user.html">
-                    <img src="/img/dashboard/settings.svg" alt="">
+                    <img src="./img/dashboard/settings.svg" alt="">
                     <h3>Configuración</h3>
                 </a>
 
                 <a href="#" id="sesion-cerrar">
-                    <img src="/img/dashboard/logout.svg" alt="">
+                    <img src="./img/dashboard/logout.svg" alt="">
                     <h3>Cerrar sesión</h3>
                 </a>
             </div>
         </aside>
 
         <main class="dash-main">
-            <h1 id="cliente-titulo-barberia">Barberia Timoteo</h1>
+            <h1 id="cliente-titulo-barberia" class="skeleton skeleton-line">Cargando barbería...</h1>
 
             <div class="date cliente-controls-bar">
-                <select id="select-barberia-activa" class="cliente-select" aria-label="Seleccionar barbería">
-                    <option value="timoteo-cuts" selected>Barberia Timoteo (7/10)</option>
-                    <option value="koin-club-centro">Koin Club Centro (10/10)</option>
-                    <option value="navaja-sur">Navaja Sur (2/10)</option>
+                <select id="select-barberia-activa" class="cliente-select skeleton" aria-label="Seleccionar barbería">
+                    <option value="">Cargando barberías...</option>
                 </select>
             </div>
 
             <div class="insights cliente-insights">
                 <div class="clientes">
-                    <img src="/img/dashboard/personas.svg" alt="">
+                    <img src="./img/dashboard/personas.svg" alt="">
                     <div class="middle">
                         <div class="left">
                             <h3>Cortes aquí</h3>
-                            <h1 id="cliente-cortes-texto">7 / 10</h1>
+                            <h1 id="cliente-cortes-texto" class="skeleton skeleton-line">-- / --</h1>
                         </div>
                     </div>
-                    <p class="section-helper" id="cliente-faltantes-texto">Faltan 3 cortes para el corte gratis.</p>
+                    <p class="section-helper skeleton skeleton-line" id="cliente-faltantes-texto">Calculando progreso...</p>
                     <div class="progress-track" aria-hidden="true">
-                        <div class="progress-fill" id="cliente-barra-progreso" style="width: 70%;"></div>
+                        <div class="progress-fill skeleton" id="cliente-barra-progreso" style="width: 40%;"></div>
                     </div>
                 </div>
 
                 <div class="pin">
-                    <img src="/img/dashboard/pin.svg" alt="">
+                    <img src="./img/dashboard/pin.svg" alt="">
                     <div class="middle">
                         <div class="left">
                             <h3>Sumar con PIN</h3>
@@ -77,27 +75,26 @@
                             </form>
                         </div>
                     </div>
-                    <p class="section-helper" id="estado-pin-diario">1 corte por día en esta barbería.</p>
+                    <p class="section-helper skeleton skeleton-line" id="estado-pin-diario">Verificando estado del día...</p>
                 </div>
 
                 <div class="qr">
-                    <img src="/img/dashboard/qr.svg" alt="">
+                    <img src="./img/dashboard/qr.svg" alt="">
                     <div class="middle">
                         <div class="left">
                             <h3>Canjear gratis</h3>
-                            <h1 id="cliente-recompensa-estado">Listo</h1>
+                            <h1 id="cliente-recompensa-estado" class="skeleton skeleton-line">...</h1>
                         </div>
                     </div>
-                    <select id="select-barberia-canje" class="cliente-select" aria-label="Barbería para canjear" style="margin-top: 0.75rem;">
-                        <option value="timoteo-cuts">Barberia Timoteo (7/10)</option>
-                        <option value="koin-club-centro" selected>Koin Club Centro (10/10)</option>
-                        <option value="navaja-sur">Navaja Sur (2/10)</option>
+                    <select id="select-barberia-canje" class="cliente-select skeleton" aria-label="Barbería para canjear"
+                        style="margin-top: 0.75rem;">
+                        <option value="">Cargando...</option>
                     </select>
                     <p class="section-link-box" id="cliente-codigo-canje-box" style="display: none;">
                         Código: <strong id="cliente-codigo-canje">---</strong>
                     </p>
                     <div class="section-actions">
-                        <button type="button" class="koin-btn" id="btn-solicitar-canje">Canjear</button>
+                        <button type="button" class="koin-btn" id="btn-solicitar-canje" disabled>Canjear</button>
                     </div>
                 </div>
             </div>
@@ -115,26 +112,26 @@
                         </tr>
                     </thead>
                     <tbody id="cliente-historial-body">
-                        <tr>
-                            <td>Corte #7</td>
-                            <td>Barberia Timoteo</td>
-                            <td>06-12-2026</td>
-                            <td class="primary">Sumado</td>
-                            <td class="primary">Ver</td>
+                        <tr data-skeleton="true">
+                            <td><span class="skeleton skeleton-line">Cargando corte...</span></td>
+                            <td><span class="skeleton skeleton-line">Barbería</span></td>
+                            <td><span class="skeleton skeleton-line">--/--/----</span></td>
+                            <td><span class="skeleton skeleton-line">Estado</span></td>
+                            <td><span class="skeleton skeleton-line">...</span></td>
                         </tr>
-                        <tr>
-                            <td>Corte #10</td>
-                            <td>Koin Club Centro</td>
-                            <td>03-12-2026</td>
-                            <td class="primary">Listo</td>
-                            <td class="primary">Ver</td>
+                        <tr data-skeleton="true">
+                            <td><span class="skeleton skeleton-line">Cargando corte...</span></td>
+                            <td><span class="skeleton skeleton-line">Barbería</span></td>
+                            <td><span class="skeleton skeleton-line">--/--/----</span></td>
+                            <td><span class="skeleton skeleton-line">Estado</span></td>
+                            <td><span class="skeleton skeleton-line">...</span></td>
                         </tr>
-                        <tr>
-                            <td>Corte gratis</td>
-                            <td>Barberia Timoteo</td>
-                            <td>25-10-2026</td>
-                            <td class="warning">Canjeado</td>
-                            <td class="primary">Ver</td>
+                        <tr data-skeleton="true">
+                            <td><span class="skeleton skeleton-line">Cargando corte...</span></td>
+                            <td><span class="skeleton skeleton-line">Barbería</span></td>
+                            <td><span class="skeleton skeleton-line">--/--/----</span></td>
+                            <td><span class="skeleton skeleton-line">Estado</span></td>
+                            <td><span class="skeleton skeleton-line">...</span></td>
                         </tr>
                     </tbody>
                 </table>
@@ -145,19 +142,19 @@
         <div class="right">
             <div class="top">
                 <button id="menu-btn" type="button" aria-label="Abrir menú">
-                    <img src="/img/dashboard/menu.svg" alt="">
+                    <img src="./img/dashboard/menu.svg" alt="">
                 </button>
                 <div class="theme-toggler" role="button" tabindex="0" aria-label="Cambiar tema">
-                    <img src="/img/dashboard/sun.svg" alt="Modo claro">
-                    <img src="/img/dashboard/moon.svg" alt="Modo oscuro" class="active">
+                    <img src="./img/dashboard/sun.svg" alt="Modo claro">
+                    <img src="./img/dashboard/moon.svg" alt="Modo oscuro" class="active">
                 </div>
                 <div class="profile">
                     <div class="info">
-                        <p>Hola, <b>Tiziano</b></p>
-                        <small class="text-muted">Cliente</small>
+                        <p>Hola, <b class="skeleton skeleton-line">Usuario</b></p>
+                        <small class="text-muted skeleton skeleton-line">Cliente</small>
                     </div>
                     <div class="profile-photo">
-                        <img src="/img/userLogin/user.svg" alt="">
+                        <img src="./img/userLogin/user.svg" alt="">
                     </div>
                 </div>
             </div>
@@ -165,28 +162,16 @@
             <div class="recent-updates">
                 <h2>Barberías</h2>
                 <div class="updates" id="cliente-lista-barberias">
-                    <div class="update" data-barberia="timoteo-cuts">
-                        <div class="profile-photo">
-                            <img src="/img/userLogin/user.svg" alt="">
-                        </div>
-                        <div class="message">
-                            <p><b>Barberia Timoteo</b> — 7/10</p>
+                    <div class="update" data-skeleton="true">
+                        <div class="profile-photo skeleton"></div>
+                        <div class="message" style="width: 100%;">
+                            <p class="skeleton skeleton-line">Cargando barbería...</p>
                         </div>
                     </div>
-                    <div class="update" data-barberia="koin-club-centro">
-                        <div class="profile-photo">
-                            <img src="/img/userLogin/user.svg" alt="">
-                        </div>
-                        <div class="message">
-                            <p><b>Koin Club Centro</b> — 10/10</p>
-                        </div>
-                    </div>
-                    <div class="update" data-barberia="navaja-sur">
-                        <div class="profile-photo">
-                            <img src="/img/userLogin/user.svg" alt="">
-                        </div>
-                        <div class="message">
-                            <p><b>Navaja Sur</b> — 2/10</p>
+                    <div class="update" data-skeleton="true">
+                        <div class="profile-photo skeleton"></div>
+                        <div class="message" style="width: 100%;">
+                            <p class="skeleton skeleton-line">Cargando barbería...</p>
                         </div>
                     </div>
                 </div>
@@ -195,8 +180,10 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="/js/cliente-panel.js"></script>
-    <script src="/js/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./js/supabase.js"></script>
+    <script src="./js/cliente-panel.js"></script>
+    <script src="./js/theme.js"></script>
 </body>
 
 </html>

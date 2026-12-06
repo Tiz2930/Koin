@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="./css/style.css">
     <title>Koin - Panel de control</title>
 </head>
 
@@ -13,44 +13,44 @@
         <aside>
             <div class="top">
                 <div class="logo">
-                    <img src="/img/dashboard/logo.png" alt="Logo Koin">
+                    <img src="./img/dashboard/logo.png" alt="Logo Koin">
                     <h2><span>K</span>OIN</h2>
                 </div>
                 <div class="close" id="close-btn">
-                    <img src="/img/dashboard/close.svg" alt="Cerrar menú">
+                    <img src="./img/dashboard/close.svg" alt="Cerrar menú">
                 </div>
             </div>
 
             <div class="sidebar">
                 <a href="panel-control.html" class="active">
-                    <img src="/img/dashboard/dashboard.svg" alt="">
+                    <img src="./img/dashboard/dashboard.svg" alt="">
                     <h3>Dashboard</h3>
                 </a>
 
                 <a href="pin.html">
-                    <img src="/img/dashboard/pin.svg" alt="">
+                    <img src="./img/dashboard/pin.svg" alt="">
                     <h3>PIN</h3>
                 </a>
 
                 <a href="qr.html">
-                    <img src="/img/dashboard/qr.svg" alt="">
+                    <img src="./img/dashboard/qr.svg" alt="">
                     <h3>QR</h3>
                 </a>
 
                 <a href="configuracion.html">
-                    <img src="/img/dashboard/settings.svg" alt="">
+                    <img src="./img/dashboard/settings.svg" alt="">
                     <h3>Configuración</h3>
                 </a>
 
                 <a href="#" id="sesion-cerrar">
-                    <img src="/img/dashboard/logout.svg" alt="">
+                    <img src="./img/dashboard/logout.svg" alt="">
                     <h3>Cerrar sesión</h3>
                 </a>
             </div>
         </aside>
 
         <main class="dash-main">
-            <h1>Barberia</h1>
+            <h1 class="skeleton skeleton-line"></h1>
 
             <div class="date">
                 <input type="date">
@@ -58,31 +58,31 @@
 
             <div class="insights">
                 <div class="clientes">
-                    <img src="/img/dashboard/personas.svg" alt="">
+                    <img src="./img/dashboard/personas.svg" alt="">
                     <div class="middle">
                         <div class="left">
                             <h3>Clientes totales</h3>
-                            <h1>100</h1>
+                            <h1 class="skeleton skeleton-num">00</h1>
                         </div>
                     </div>
                 </div>
 
                 <div class="pin">
-                    <img src="/img/dashboard/pin.svg" alt="">
+                    <img src="./img/dashboard/pin.svg" alt="">
                     <div class="middle">
                         <div class="left">
                             <h3>PIN del día</h3>
-                            <h1>4829</h1>
+                            <h1 class="skeleton skeleton-num">0000</h1>
                         </div>
                     </div>
                 </div>
 
                 <div class="qr">
-                    <img src="/img/dashboard/qr.svg" alt="">
+                    <img src="./img/dashboard/qr.svg" alt="">
                     <div class="middle">
                         <div class="left">
                             <h3>Código QR</h3>
-                            <img src="/img/dashboard/images.png" alt="QR de la barbería">
+                            <img class="skeleton skeleton-qr" src="" alt="">
                         </div>
                     </div>
                 </div>
@@ -102,39 +102,18 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td>Corte gratis</td>
-                            <td>Tiziano Schwindt</td>
-                            <td>10-12-2026</td>
-                            <td class="warning">Pendiente</td>
-                            <td class="primary">Detalles</td>
+                            <td><span class="skeleton skeleton-row">Corte gratis</span></td>
+                            <td><span class="skeleton skeleton-row">Cliente</span></td>
+                            <td><span class="skeleton skeleton-row">00-00-0000</span></td>
+                            <td><span class="skeleton skeleton-row">Pendiente</span></td>
+                            <td><span class="skeleton skeleton-row">Ver</span></td>
                         </tr>
                         <tr>
-                            <td>Corte gratis</td>
-                            <td>Tiziano Schwindt</td>
-                            <td>10-12-2026</td>
-                            <td class="warning">Pendiente</td>
-                            <td class="primary">Detalles</td>
-                        </tr>
-                        <tr>
-                            <td>Corte gratis</td>
-                            <td>Tiziano Schwindt</td>
-                            <td>10-12-2026</td>
-                            <td class="warning">Pendiente</td>
-                            <td class="primary">Detalles</td>
-                        </tr>
-                        <tr>
-                            <td>Corte gratis</td>
-                            <td>Tiziano Schwindt</td>
-                            <td>10-12-2026</td>
-                            <td class="warning">Pendiente</td>
-                            <td class="primary">Detalles</td>
-                        </tr>
-                        <tr>
-                            <td>Corte gratis</td>
-                            <td>Tiziano Schwindt</td>
-                            <td>10-12-2026</td>
-                            <td class="warning">Pendiente</td>
-                            <td class="primary">Detalles</td>
+                            <td><span class="skeleton skeleton-row">Corte gratis</span></td>
+                            <td><span class="skeleton skeleton-row">Cliente</span></td>
+                            <td><span class="skeleton skeleton-row">00-00-0000</span></td>
+                            <td><span class="skeleton skeleton-row">Pendiente</span></td>
+                            <td><span class="skeleton skeleton-row">Ver</span></td>
                         </tr>
                     </tbody>
                 </table>
@@ -145,19 +124,19 @@
         <div class="right">
             <div class="top">
                 <button id="menu-btn" type="button" aria-label="Abrir menú">
-                    <img src="/img/dashboard/menu.svg" alt="">
+                    <img src="./img/dashboard/menu.svg" alt="">
                 </button>
                 <div class="theme-toggler" role="button" tabindex="0" aria-label="Cambiar tema">
-                    <img src="/img/dashboard/sun.svg" alt="Modo claro">
-                    <img src="/img/dashboard/moon.svg" alt="Modo oscuro" class="active">
+                    <img src="./img/dashboard/sun.svg" alt="Modo claro">
+                    <img src="./img/dashboard/moon.svg" alt="Modo oscuro" class="active">
                 </div>
                 <div class="profile">
                     <div class="info">
-                        <p>Hola, <b>Timoteo</b></p>
-                        <small class="text-muted">Barbero</small>
+                        <p>Hola, <b class="skeleton skeleton-line"></b></p>
+                        <small class="text-muted skeleton skeleton-line">Barbero</small>
                     </div>
                     <div class="profile-photo">
-                        <img src="/img/userLogin/user.svg" alt="">
+                        <img src="./img/userLogin/user.svg" alt="">
                     </div>
                 </div>
             </div>
@@ -166,35 +145,15 @@
                 <h2>Clientes recientes</h2>
                 <div class="updates">
                     <div class="update">
-                        <div class="profile-photo">
-                            <img src="/img/userLogin/user.svg" alt="">
-                        </div>
+                        <div class="profile-photo skeleton"></div>
                         <div class="message">
-                            <p><b>Tiziano Schwindt</b> se unio a tu clientela</p>
+                            <p class="skeleton skeleton-row">Cargando cliente...</p>
                         </div>
                     </div>
                     <div class="update">
-                        <div class="profile-photo">
-                            <img src="/img/userLogin/user.svg" alt="">
-                        </div>
+                        <div class="profile-photo skeleton"></div>
                         <div class="message">
-                            <p><b>Tiziano Schwindt</b> se unio a tu clientela</p>
-                        </div>
-                    </div>
-                    <div class="update">
-                        <div class="profile-photo">
-                            <img src="/img/userLogin/user.svg" alt="">
-                        </div>
-                        <div class="message">
-                            <p><b>Tiziano Schwindt</b> se unio a tu clientela</p>
-                        </div>
-                    </div>
-                    <div class="update">
-                        <div class="profile-photo">
-                            <img src="/img/userLogin/user.svg" alt="">
-                        </div>
-                        <div class="message">
-                            <p><b>Tiziano Schwindt</b> se unio a tu clientela</p>
+                            <p class="skeleton skeleton-row">Cargando cliente...</p>
                         </div>
                     </div>
                 </div>
@@ -203,8 +162,10 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="/js/panel-control.js"></script>
-    <script src="/js/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./js/supabase.js"></script>
+    <script src="./js/panel-control.js"></script>
+    <script src="./js/theme.js"></script>
 </body>
 
 </html>

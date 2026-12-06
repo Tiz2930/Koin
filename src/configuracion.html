@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="./css/style.css">
     <title>Koin - Configuración</title>
 </head>
 
@@ -13,37 +13,37 @@
         <aside>
             <div class="top">
                 <div class="logo">
-                    <img src="/img/dashboard/logo.png" alt="Logo Koin">
+                    <img src="./img/dashboard/logo.png" alt="Logo Koin">
                     <h2><span>K</span>OIN</h2>
                 </div>
                 <div class="close" id="close-btn">
-                    <img src="/img/dashboard/close.svg" alt="Cerrar menú">
+                    <img src="./img/dashboard/close.svg" alt="Cerrar menú">
                 </div>
             </div>
 
             <div class="sidebar">
                 <a href="panel-control.html">
-                    <img src="/img/dashboard/dashboard.svg" alt="">
+                    <img src="./img/dashboard/dashboard.svg" alt="">
                     <h3>Dashboard</h3>
                 </a>
 
                 <a href="pin.html">
-                    <img src="/img/dashboard/pin.svg" alt="">
+                    <img src="./img/dashboard/pin.svg" alt="">
                     <h3>PIN</h3>
                 </a>
 
                 <a href="qr.html">
-                    <img src="/img/dashboard/qr.svg" alt="">
+                    <img src="./img/dashboard/qr.svg" alt="">
                     <h3>QR</h3>
                 </a>
 
                 <a href="configuracion.html" class="active">
-                    <img src="/img/dashboard/settings.svg" alt="">
+                    <img src="./img/dashboard/settings.svg" alt="">
                     <h3>Configuración</h3>
                 </a>
 
                 <a href="#" id="sesion-cerrar">
-                    <img src="/img/dashboard/logout.svg" alt="">
+                    <img src="./img/dashboard/logout.svg" alt="">
                     <h3>Cerrar sesión</h3>
                 </a>
             </div>
@@ -51,11 +51,11 @@
 
         <div class="mobile-topbar">
             <button id="menu-btn" type="button" aria-label="Abrir menú">
-                <img src="/img/dashboard/menu.svg" alt="">
+                <img src="./img/dashboard/menu.svg" alt="">
             </button>
             <div class="theme-toggler" role="button" tabindex="0" aria-label="Cambiar tema">
-                <img src="/img/dashboard/sun.svg" alt="Modo claro">
-                <img src="/img/dashboard/moon.svg" alt="Modo oscuro" class="active">
+                <img src="./img/dashboard/sun.svg" alt="Modo claro">
+                <img src="./img/dashboard/moon.svg" alt="Modo oscuro" class="active">
             </div>
         </div>
 
@@ -67,21 +67,23 @@
                     <form id="form-config-barberia">
                         <div class="config-field">
                             <label for="config-nombre-barberia">Nombre de la barbería</label>
-                            <input type="text" id="config-nombre-barberia" value="Barberia Timoteo" required>
+                            <input type="text" id="config-nombre-barberia" class="skeleton" value="..." required>
                         </div>
 
                         <div class="config-field">
                             <label for="config-barbero">Nombre del barbero</label>
-                            <input type="text" id="config-barbero" value="Timoteo" required>
+                            <input type="text" id="config-barbero" class="skeleton" value="..." required>
                         </div>
 
                         <div class="config-field">
                             <label for="config-meta-cortes">Cortes requeridos para corte gratis</label>
-                            <input type="number" id="config-meta-cortes" value="10" min="1" max="50" required>
+                            <input type="number" id="config-meta-cortes" class="skeleton" value="10" min="1" max="50"
+                                required>
                         </div>
 
                         <div class="section-actions">
-                            <button type="submit" class="koin-btn">Guardar cambios</button>
+                            <button type="submit" class="koin-btn" id="btn-guardar-config-barberia">Guardar
+                                cambios</button>
                         </div>
                     </form>
                 </div>
@@ -90,8 +92,10 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="/js/panel-control.js"></script>
-    <script src="/js/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./js/supabase.js"></script>
+    <script src="./js/panel-control.js"></script>
+    <script src="./js/theme.js"></script>
 </body>
 
 </html>
