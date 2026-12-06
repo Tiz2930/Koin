@@ -1,1 +1,1 @@
-# BarberCoin
+# Koin

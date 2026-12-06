@@ -1,0 +1,196 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&family=Sora:wght@100..800&family=Space+Grotesk:wght@300..700&display=swap');
+
+:root {
+    /* TIPOGRAFÍAS */
+    --font-primary: 'Manrope', sans-serif;
+    --font-heading: 'Sora', sans-serif;
+    --font-logo: 'Space Grotesk', sans-serif;
+
+    /* PESOS */
+    --font-regular: 400;
+    --font-medium: 500;
+    --font-semibold: 600;
+    --font-bold: 700;
+    --font-extrabold: 800;
+
+    /* COLORES */
+    --color-primary: #C5F36A;
+    --color-background: #111315;
+    --color-surface: #292D2E;
+    --color-text: #F5F5F0;
+    --color-muted: #858B8C;
+    --color-border: #383D3E;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: var(--font-primary);
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--color-background);
+    color: var(--color-text);
+    min-height: 100vh;
+    background-image:
+        radial-gradient(circle at 80% 85%, rgba(197, 243, 106, 0.10), transparent 45%),
+        radial-gradient(rgba(133, 139, 140, 0.20) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
+}
+
+.wrapper {
+    width: 380px;
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    padding: 35px 40px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    background-color: rgba(41, 45, 46, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px)
+}
+
+.wrapper h1, h3,
+span {
+    font-size: 36px;
+    text-align: center;
+    font-family: var(--font-logo);
+    font-weight: var(--font-bold);
+    color: var(--color-text);
+    margin-bottom: 10px;
+}
+
+.wrapper span {
+    color: var(--color-primary);
+}
+
+.wrapper .input-box {
+    position: relative;
+    width: 100%;
+    height: 50px;
+    margin: 25px 0;
+}
+
+.input-box input {
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-background);
+    border: 1.5px solid var(--color-border);
+    border-radius: 45px;
+    outline: none;
+    color: var(--color-text);
+    font-size: 15px;
+    padding: 16px 45px 16px 20px;
+    transition: border-color 0.25s ease;
+}
+
+.input-box input::placeholder {
+    color: var(--color-muted);
+}
+
+/* Estado activo / foco del input */
+.input-box input:focus {
+    border-color: var(--color-primary);
+}
+
+/* ICONOS DENTRO DE LOS INPUTS */
+.input-box img,
+.input-box svg {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+    transition: all 0.25s ease;
+}
+
+/* Por defecto: Gris secundario (#858B8C) */
+.input-box img {
+    filter: brightness(0) saturate(100%) invert(58%) sepia(4%) saturate(263%) hue-rotate(140deg) brightness(93%) contrast(88%);
+}
+
+/* Al hacer foco en el input: Verde lima (#C5F36A) */
+.input-box:focus-within img {
+    filter: brightness(0) saturate(100%) invert(91%) sepia(24%) saturate(857%) hue-rotate(33deg) brightness(102%) contrast(92%);
+}
+
+.wrapper .recordar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    color: var(--color-muted);
+    margin: -10px 0 22px;
+}
+
+.recordar label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--color-text);
+}
+
+.recordar label input {
+    accent-color: var(--color-primary);
+    margin-right: 6px;
+    cursor: pointer;
+}
+
+.recordar a {
+    color: var(--color-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.recordar a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+}
+
+/* BOTÓN PRINCIPAL*/
+.wrapper .btn {
+    width: 100%;
+    height: 46px;
+    background-color: var(--color-primary);
+    border: none;
+    outline: none;
+    border-radius: 40px;
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--color-surface);
+    /* #292D2E según tu paleta */
+    font-weight: var(--font-bold);
+    transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+.wrapper .btn:hover {
+    filter: brightness(1.06);
+}
+
+.wrapper .btn:active {
+    transform: scale(0.98);
+}
+
+.wrapper .registro {
+    font-size: 14px;
+    text-align: center;
+    margin-top: 20px;
+    color: var(--color-muted);
+}
+
+.registro p a {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: var(--font-semibold);
+    margin-left: 5px;
+}
+
+.registro p a:hover {
+    text-decoration: underline;
+}
