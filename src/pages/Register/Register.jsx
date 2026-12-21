@@ -6,7 +6,7 @@ import userIcon from "../../assets/userLogin/user.svg";
 import numberIcon from "../../assets/userLogin/number.svg";
 import lockIcon from "../../assets/userLogin/lock.svg";
 import "../Login/Login.css";
-import "./register.css";
+import "./Register.css";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SWAL_BASE = {

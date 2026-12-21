@@ -4,7 +4,7 @@ import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
 import userIcon from "../../assets/userLogin/user.svg";
 import lockIcon from "../../assets/userLogin/lock.svg";
-import "./login.css";
+import "./Login.css";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SWAL_BASE = {
