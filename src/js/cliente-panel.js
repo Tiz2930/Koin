@@ -336,6 +336,34 @@ document.addEventListener("DOMContentLoaded", async () => {
         };
     }
 
+    async function consultarBarberiasVinculadas() {
+        const { data: vinculaciones, error: resVinculadasError } = await supabaseClient
+            .from("cliente_barberias")
+            .select(`
+                barberia_id,
+                creado_en,
+                barberias (
+                    id,
+                    nombre,
+                    slug,
+                    meta_cortes,
+                    dueno_id,
+                    logo_url
+                )
+            `)
+            .eq("cliente_id", userId)
+            .order("creado_en", { ascending: false });
+
+        if (resVinculadasError) {
+            console.error("Error cargando cliente_barberias:", resVinculadasError.message);
+            return [];
+        }
+
+        return (vinculaciones || [])
+            .map((v) => v.barberias)
+            .filter((b) => b && b.id);
+    }
+
     function agregarFilaHistorial(actividad, barberiaNombre, fechaIso, estadoClase, estadoTexto) {
         if (!historialBody) return;
         const filaVacia = historialBody.querySelector("tr[data-empty]");
@@ -376,38 +404,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         `).join("");
     }
 
-    async function cargarBarberiasYFidelidad() {
-        const resultadoQr = await procesarQrPendienteSiExiste();
+    async function cargarBarberiasYFidelidad({ omitirQr = false } = {}) {
+        const resultadoQr = omitirQr ? null : await procesarQrPendienteSiExiste();
 
-        // SOLO barberías vinculadas explícitamente por QR en cliente_barberias
-        let vinculaciones = [];
-        const resVinculadas = await supabaseClient
-            .from("cliente_barberias")
-            .select(`
-                barberia_id,
-                creado_en,
-                barberias (
-                    id,
-                    nombre,
-                    slug,
-                    meta_cortes,
-                    dueno_id,
-                    logo_url
-                )
-            `)
-            .eq("cliente_id", userId)
-            .order("creado_en", { ascending: false });
-
-        if (!resVinculadas.error && Array.isArray(resVinculadas.data)) {
-            vinculaciones = resVinculadas.data;
-        } else {
-            console.error("Error cargando cliente_barberias:", resVinculadas.error?.message);
-            vinculaciones = [];
-        }
-
-        const barberiasVinculadas = vinculaciones
-            .map((v) => v.barberias)
-            .filter((b) => b && b.id);
+        const barberiasVinculadas = await consultarBarberiasVinculadas();
 
         if (barberiasVinculadas.length === 0) {
             barberiasMap = {};
@@ -847,7 +847,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const resultado = Array.isArray(rpcData) ? rpcData[0] : rpcData;
         if (inputPinCliente) inputPinCliente.value = "";
 
-        await cargarBarberiasYFidelidad();
+        await cargarBarberiasYFidelidad({ omitirQr: true });
         refrescarSelectoresBarberias();
         actualizarPanelCliente();
 
