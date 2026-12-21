@@ -283,7 +283,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // =========================================================================
-    // 5. UNIÓN POR QR, CARGA Y RENDERIZADO DE BARBERÍAS E HISTORIAL
+    // 5. UNIÓN POR QR (RPC), CARGA DESDE cliente_barberias E HISTORIAL
     // =========================================================================
     function obtenerBarberiaQrPendiente() {
         const params = new URLSearchParams(window.location.search);
@@ -310,55 +310,30 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    function resolverIdBarberiaDesdeParam(refBarberia) {
-        if (!refBarberia) return null;
-        if (barberiasMap[refBarberia]) return refBarberia;
-        const encontrada = Object.values(barberiasMap).find(
-            (b) => b.slug && b.slug.toLowerCase() === refBarberia.toLowerCase()
-        );
-        return encontrada ? encontrada.id : null;
-    }
+    async function procesarQrPendienteSiExiste() {
+        const refQr = obtenerBarberiaQrPendiente();
+        if (!refQr) return null;
 
-    async function unirClienteSiVienePorQr(barberiaId, fidPorBarberia) {
-        if (!barberiaId || !barberiasMap[barberiaId]) return false;
-
-        const shop = barberiasMap[barberiaId];
-        if (shop.esPropia) {
-            limpiarBarberiaQrPendiente();
-            return false;
-        }
-
-        if (!fidPorBarberia.has(barberiaId)) {
-            const { error } = await supabaseClient
-                .from("fidelidad_clientes")
-                .upsert(
-                    {
-                        barberia_id: barberiaId,
-                        cliente_id: userId,
-                        cortes: 0,
-                        total_cortes: 0,
-                        canjes: 0
-                    },
-                    { onConflict: "barberia_id,cliente_id", ignoreDuplicates: true }
-                );
-
-            if (!error) {
-                fidPorBarberia.set(barberiaId, {
-                    barberia_id: barberiaId,
-                    cortes: 0,
-                    total_cortes: 0,
-                    canjes: 0,
-                    ultimo_corte_en: null
-                });
-                shop.cortes = 0;
-                shop.totalCortes = 0;
-                shop.canjes = 0;
-                shop.ultimoCorteEn = null;
-            }
-        }
+        const { data, error } = await supabaseClient.rpc("vincular_barberia_qr", {
+            p_codigo: refQr
+        });
 
         limpiarBarberiaQrPendiente();
-        return true;
+
+        if (error) {
+            console.warn("Error vinculando QR:", error.message);
+            return { ok: false, error: error.message };
+        }
+
+        if (!data?.ok) {
+            return { ok: false, error: data?.error || "QR no válido." };
+        }
+
+        return {
+            ok: true,
+            barberiaId: data.barberia_id,
+            nombre: data.nombre || "la barbería"
+        };
     }
 
     function agregarFilaHistorial(actividad, barberiaNombre, fechaIso, estadoClase, estadoTexto) {
@@ -384,7 +359,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (registros.length === 0) {
             historialBody.innerHTML = `
                 <tr data-empty="true">
-                    <td colspan="5">Todavía no tenés cortes registrados. Sumá tu primer corte con el PIN de tu barbería.</td>
+                    <td colspan="5">Todavía no tenés cortes registrados. Escaneá el QR de una barbería y sumá tu primer corte con su PIN.</td>
                 </tr>
             `;
             return;
@@ -402,40 +377,50 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     async function cargarBarberiasYFidelidad() {
-        let listaBarberias = [];
+        const resultadoQr = await procesarQrPendienteSiExiste();
 
-        const resConMeta = await supabaseClient
-            .from("barberias")
-            .select("id, nombre, slug, meta_cortes, dueno_id, logo_url")
-            .order("nombre", { ascending: true });
+        // SOLO barberías vinculadas explícitamente por QR en cliente_barberias
+        let vinculaciones = [];
+        const resVinculadas = await supabaseClient
+            .from("cliente_barberias")
+            .select(`
+                barberia_id,
+                creado_en,
+                barberias (
+                    id,
+                    nombre,
+                    slug,
+                    meta_cortes,
+                    dueno_id,
+                    logo_url
+                )
+            `)
+            .eq("cliente_id", userId)
+            .order("creado_en", { ascending: false });
 
-        if (!resConMeta.error && Array.isArray(resConMeta.data)) {
-            listaBarberias = resConMeta.data;
+        if (!resVinculadas.error && Array.isArray(resVinculadas.data)) {
+            vinculaciones = resVinculadas.data;
         } else {
-            const resBase = await supabaseClient
-                .from("barberias")
-                .select("id, nombre, slug, dueno_id, logo_url")
-                .order("nombre", { ascending: true });
-            if (!resBase.error && Array.isArray(resBase.data)) {
-                listaBarberias = resBase.data;
-            } else {
-                const resMinima = await supabaseClient
-                    .from("barberias")
-                    .select("id, nombre, slug, dueno_id")
-                    .order("nombre", { ascending: true });
-                listaBarberias = resMinima.data || [];
-            }
+            console.error("Error cargando cliente_barberias:", resVinculadas.error?.message);
+            vinculaciones = [];
         }
 
-        if (listaBarberias.length === 0) {
+        const barberiasVinculadas = vinculaciones
+            .map((v) => v.barberias)
+            .filter((b) => b && b.id);
+
+        if (barberiasVinculadas.length === 0) {
             barberiasMap = {};
             barberiaActivaId = null;
-            if (historialBody) {
-                historialBody.innerHTML = `
-                    <tr data-empty="true">
-                        <td colspan="5">Todavía no hay barberías activas para mostrar historial.</td>
-                    </tr>
-                `;
+            renderizarHistorialInicial();
+
+            if (resultadoQr && !resultadoQr.ok) {
+                Swal.fire({
+                    ...swalBase,
+                    title: "QR no válido",
+                    text: resultadoQr.error,
+                    icon: "warning"
+                });
             }
             return;
         }
@@ -450,7 +435,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         );
 
         barberiasMap = {};
-        for (const b of listaBarberias) {
+        for (const b of barberiasVinculadas) {
             const fid = fidPorBarberia.get(b.id);
             barberiasMap[b.id] = {
                 id: b.id,
@@ -466,28 +451,30 @@ document.addEventListener("DOMContentLoaded", async () => {
             };
         }
 
-        const refQr = obtenerBarberiaQrPendiente();
-        const idQr = resolverIdBarberiaDesdeParam(refQr);
-        const seUnioPorQr = idQr ? await unirClienteSiVienePorQr(idQr, fidPorBarberia) : false;
-
         renderizarHistorialInicial();
 
         const ids = Object.keys(barberiasMap);
-        if (idQr && barberiasMap[idQr]) {
-            barberiaActivaId = idQr;
-        } else if (!barberiaActivaId || !barberiasMap[barberiaActivaId]) {
-            const noPropiaConCortes = ids.find((id) => !barberiasMap[id].esPropia && barberiasMap[id].cortes > 0);
-            const primeraNoPropia = ids.find((id) => !barberiasMap[id].esPropia);
-            barberiaActivaId = noPropiaConCortes || primeraNoPropia || ids[0];
-        }
-
-        if (seUnioPorQr && barberiasMap[idQr]) {
+        if (resultadoQr?.ok && resultadoQr.barberiaId && barberiasMap[resultadoQr.barberiaId]) {
+            barberiaActivaId = resultadoQr.barberiaId;
             Swal.fire({
                 ...swalBase,
                 title: "¡Te uniste a la barbería!",
-                text: `Ahora estás vinculado a ${barberiasMap[idQr].nombre}. Ya podés sumar cortes con su PIN diario.`,
+                text: `Ahora estás vinculado a ${barberiasMap[resultadoQr.barberiaId].nombre}. Ya podés sumar cortes con su PIN diario.`,
                 icon: "success"
             });
+        } else if (resultadoQr && !resultadoQr.ok) {
+            Swal.fire({
+                ...swalBase,
+                title: "QR no válido",
+                text: resultadoQr.error,
+                icon: "warning"
+            });
+        }
+
+        if (!barberiaActivaId || !barberiasMap[barberiaActivaId]) {
+            const noPropiaConCortes = ids.find((id) => !barberiasMap[id].esPropia && barberiasMap[id].cortes > 0);
+            const primeraNoPropia = ids.find((id) => !barberiasMap[id].esPropia);
+            barberiaActivaId = noPropiaConCortes || primeraNoPropia || ids[0];
         }
     }
 
@@ -499,9 +486,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         quitarSkeleton(listaBarberiasEl);
 
         if (entries.length === 0) {
-            if (selectBarberiaActiva) selectBarberiaActiva.innerHTML = `<option value="">Sin barberías activas</option>`;
-            if (selectBarberiaCanje) selectBarberiaCanje.innerHTML = `<option value="">Sin barberías activas</option>`;
-            if (listaBarberiasEl) listaBarberiasEl.innerHTML = `<p class="text-muted">Aún no hay barberías registradas.</p>`;
+            if (selectBarberiaActiva) selectBarberiaActiva.innerHTML = `<option value="">Sin barberías vinculadas</option>`;
+            if (selectBarberiaCanje) selectBarberiaCanje.innerHTML = `<option value="">Sin barberías vinculadas</option>`;
+            if (listaBarberiasEl) {
+                listaBarberiasEl.innerHTML = `<p class="text-muted">Todavía no tenés barberías vinculadas. Escaneá un QR para sumar la primera.</p>`;
+            }
             return;
         }
 
@@ -551,12 +540,24 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const shop = barberiasMap[barberiaActivaId];
         if (!shop) {
-            if (tituloBarberiaEl) tituloBarberiaEl.textContent = "Sin barberías disponibles";
+            if (tituloBarberiaEl) tituloBarberiaEl.textContent = "Sin barberías vinculadas";
+            const logoBarberiaActivaEl = document.getElementById("cliente-logo-barberia");
+            if (logoBarberiaActivaEl) {
+                logoBarberiaActivaEl.src = "./img/userLogin/user.svg";
+                logoBarberiaActivaEl.alt = "";
+                logoBarberiaActivaEl.classList.remove("barberia-logo-img");
+                quitarSkeleton(logoBarberiaActivaEl);
+            }
             if (cortesTextoEl) cortesTextoEl.textContent = "0 / 10";
             if (barraProgresoEl) barraProgresoEl.style.width = "0%";
             if (faltantesTextoEl) faltantesTextoEl.textContent = "Escaneá el QR de una barbería para unirte.";
-            if (estadoPinDiarioEl) estadoPinDiarioEl.textContent = "Sin barbería seleccionada.";
+            if (estadoPinDiarioEl) estadoPinDiarioEl.textContent = "Escaneá un QR para vincular tu primera barbería.";
             if (recompensaEstadoEl) recompensaEstadoEl.textContent = "0/10";
+            if (codigoCanjeBoxEl) codigoCanjeBoxEl.style.display = "none";
+            if (btnSolicitarCanje) {
+                btnSolicitarCanje.disabled = true;
+                btnSolicitarCanje.textContent = "Sin barbería";
+            }
             if (inputPinCliente) inputPinCliente.disabled = true;
             if (btnSumarPin) btnSumarPin.disabled = true;
             return;
