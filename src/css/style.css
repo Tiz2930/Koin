@@ -13,40 +13,47 @@
     --font-bold: 700;
     --font-extrabold: 800;
 
-    /* COLORES BASE (Violeta #2B1C33, Arena #D9D3CC, Naranja #FF8C12) */
-    --color-primary: #FF8C12;
-    --color-primary-rgb: 255, 140, 18;
-    --color-primary-dark: #E07600;
-    --color-primary-darker: #B35E00;
-    --color-primary-light: #FFA342;
+    /* COLORES BASE (Black #000000, Off White #F8F6EF, Gold Brillante) */
+    --color-primary: #E5B84B;
+    --color-primary-rgb: 229, 184, 75;
+    --color-primary-dark: #B88624;
+    --color-primary-darker: #8A6014;
+    --color-primary-light: #F6D77B;
 
-    --color-brand-violet: #2B1C33;
-    --color-brand-violet-rgb: 43, 28, 51;
-    --color-brand-sand: #D9D3CC;
-    --color-brand-sand-rgb: 217, 211, 204;
+    /* GOLD BRILLANTE PARA LOGO */
+    --color-logo-gold: #FFE58F;
+    --color-logo-gold-gradient: linear-gradient(135deg, #FFF3B8 0%, #F6D77B 42%, #E5B84B 78%, #C4932B 100%);
+    --color-logo-gold-glow: drop-shadow(0 0 12px rgba(255, 229, 143, 0.35));
 
-    --color-background: #1D1222;
-    --color-surface: #2B1C33;
-    --color-surface-elevated: #362440;
-    --color-text: #F6F4F2;
-    --color-muted: #C2B8C7;
-    --color-border: #432D4F;
-    --color-light: rgba(18, 11, 22, 0.45);
-    --color-on-primary: #1D1222;
+    --color-brand-black: #000000;
+    --color-brand-black-rgb: 0, 0, 0;
+    --color-brand-gold: #E5B84B;
+    --color-brand-gold-rgb: 229, 184, 75;
+    --color-brand-offwhite: #F8F6EF;
+    --color-brand-offwhite-rgb: 248, 246, 239;
+
+    --color-background: #000000;
+    --color-surface: #121214;
+    --color-surface-elevated: #1C1C20;
+    --color-text: #F8F6EF;
+    --color-muted: #B6B1A5;
+    --color-border: #2C2A24;
+    --color-light: rgba(0, 0, 0, 0.55);
+    --color-on-primary: #000000;
 
     /* FONDOS Y EFECTOS */
     --bg-glow: rgba(var(--color-primary-rgb), 0.14);
-    --bg-dots: rgba(var(--color-brand-sand-rgb), 0.14);
-    --wrapper-bg: rgba(43, 28, 51, 0.86);
-    --hover-border: rgba(var(--color-primary-rgb), 0.55);
+    --bg-dots: rgba(var(--color-brand-offwhite-rgb), 0.12);
+    --wrapper-bg: rgba(18, 18, 20, 0.9);
+    --hover-border: rgba(var(--color-primary-rgb), 0.65);
     --icon-tint-bg: rgba(var(--color-primary-rgb), 0.16);
-    --toggler-active-bg: rgba(var(--color-primary-rgb), 0.28);
+    --toggler-active-bg: rgba(var(--color-primary-rgb), 0.24);
     --toggler-active-border: rgba(var(--color-primary-rgb), 0.72);
-    --toggler-active-shadow: rgba(var(--color-primary-rgb), 0.22);
+    --toggler-active-shadow: rgba(var(--color-primary-rgb), 0.2);
 
     /* ESTADOS */
-    --color-warning: #FF8C12;
-    --color-warning-light: #FFA342;
+    --color-warning: #E5B84B;
+    --color-warning-light: #F6D77B;
     --color-success: #3FA67E;
     --color-error: #E05A67;
 
@@ -62,7 +69,9 @@
     --box-shadow: 0 2rem 3rem var(--color-light);
 }
 
-* {
+*,
+*::before,
+*::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -142,14 +151,6 @@ body {
     vertical-align: middle;
 }
 
-body.light-theme .skeleton {
-    background: linear-gradient(90deg,
-            #EBE7E3 25%,
-            #D9D3CC 50%,
-            #EBE7E3 75%);
-    background-size: 200% 100%;
-}
-
 /* =========================================
    LOGIN Y REGISTER
    ========================================= */
@@ -170,7 +171,7 @@ body.light-theme .skeleton {
     border: 1px solid var(--color-border);
     border-radius: 16px;
     padding: 35px 40px;
-    box-shadow: 0 12px 32px rgba(var(--color-brand-violet-rgb), 0.55);
+    box-shadow: 0 12px 32px rgba(var(--color-brand-black-rgb), 0.65);
     background-color: var(--wrapper-bg);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -185,8 +186,13 @@ body.light-theme .skeleton {
     margin-bottom: 4px;
 }
 
-.wrapper h1 span {
-    color: var(--color-primary);
+.wrapper h1 span,
+aside .logo span {
+    background: var(--color-logo-gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: var(--color-logo-gold-glow);
 }
 
 .wrapper h3 {
@@ -233,7 +239,7 @@ body.light-theme .skeleton {
 }
 
 .slug-preview span {
-    color: var(--color-primary);
+    color: var(--color-logo-gold);
     font-weight: var(--font-semibold);
 }
 
@@ -295,7 +301,7 @@ body.light-theme .skeleton {
 .wrapper .btn {
     width: 100%;
     height: 46px;
-    background-color: var(--color-primary);
+    background: linear-gradient(135deg, var(--color-primary-light) 0%, var(--color-primary) 55%, var(--color-primary-dark) 100%);
     border: none;
     outline: none;
     border-radius: 40px;
@@ -304,16 +310,18 @@ body.light-theme .skeleton {
     color: var(--color-on-primary);
     font-weight: var(--font-bold);
     margin-top: 6px;
-    transition: transform 0.15s ease, background-color 0.2s ease;
+    box-shadow: 0 8px 22px rgba(var(--color-primary-rgb), 0.24);
+    transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
 }
 
 .wrapper .btn:hover {
-    background-color: var(--color-primary-light);
+    filter: brightness(1.06);
+    box-shadow: 0 10px 26px rgba(var(--color-primary-rgb), 0.34);
 }
 
 .wrapper .btn:active {
     transform: scale(0.98);
-    background-color: var(--color-primary-dark);
+    filter: brightness(0.94);
 }
 
 .wrapper .registro {
@@ -394,15 +402,12 @@ aside .logo {
 aside .logo img {
     width: 30px;
     height: 30px;
+    filter: var(--color-logo-gold-glow);
 }
 
 aside .logo h2 {
     color: var(--color-text);
     font-family: var(--font-logo);
-}
-
-aside .logo span {
-    color: var(--color-primary);
 }
 
 aside .close {
@@ -554,14 +559,14 @@ aside .sidebar a:hover {
     border: 1px solid var(--color-border);
     padding: 1.5rem;
     border-radius: 16px;
-    box-shadow: 0 10px 24px rgba(var(--color-brand-violet-rgb), 0.35);
+    box-shadow: 0 10px 24px rgba(var(--color-brand-black-rgb), 0.4);
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
 }
 
 .insights>div:hover {
     transform: translateY(-2px);
     border-color: var(--hover-border);
-    box-shadow: 0 8px 20px rgba(var(--color-brand-violet-rgb), 0.42);
+    box-shadow: 0 8px 20px rgba(var(--color-brand-black-rgb), 0.5);
 }
 
 /* Ícono circular superior */
@@ -605,7 +610,11 @@ aside .sidebar a:hover {
     font-size: 2.2rem;
     font-weight: var(--font-bold);
     letter-spacing: 0.18em;
-    color: var(--color-primary);
+    background: var(--color-logo-gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: var(--color-logo-gold-glow);
 }
 
 .insights .qr img[alt="QR de la barbería"] {
@@ -614,7 +623,7 @@ aside .sidebar a:hover {
     height: 110px;
     margin-top: 0.5rem;
     border-radius: 10px;
-    background-color: var(--color-brand-sand);
+    background-color: var(--color-brand-offwhite);
     padding: 6px;
 }
 
@@ -640,7 +649,7 @@ aside .sidebar a:hover {
     border: 1px solid var(--color-border);
     border-radius: var(--border-radius-3);
     text-align: center;
-    box-shadow: 0 12px 28px rgba(var(--color-brand-violet-rgb), 0.42);
+    box-shadow: 0 12px 28px rgba(var(--color-brand-black-rgb), 0.45);
     transition: all 300ms ease;
     overflow: hidden;
 }
@@ -732,7 +741,7 @@ aside .sidebar a:hover {
 .koin-btn {
     padding: 0.65rem 1.25rem;
     border-radius: 40px;
-    background-color: var(--color-primary);
+    background: linear-gradient(135deg, var(--color-primary-light) 0%, var(--color-primary) 55%, var(--color-primary-dark) 100%);
     color: var(--color-on-primary);
     font-family: var(--font-primary);
     font-weight: var(--font-bold);
@@ -742,16 +751,18 @@ aside .sidebar a:hover {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.15s ease, background-color 0.2s ease;
+    box-shadow: 0 6px 18px rgba(var(--color-primary-rgb), 0.22);
+    transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
 }
 
 .koin-btn:hover {
-    background-color: var(--color-primary-light);
+    filter: brightness(1.06);
+    box-shadow: 0 8px 22px rgba(var(--color-primary-rgb), 0.32);
 }
 
 .koin-btn:active {
     transform: scale(0.98);
-    background-color: var(--color-primary-dark);
+    filter: brightness(0.94);
 }
 
 .koin-btn:disabled {
@@ -789,7 +800,7 @@ aside .sidebar a:hover {
     padding: 1.6rem;
     max-width: 540px;
     width: 100%;
-    box-shadow: 0 10px 24px rgba(var(--color-brand-violet-rgb), 0.35);
+    box-shadow: 0 10px 24px rgba(var(--color-brand-black-rgb), 0.4);
 }
 
 .config-field {
@@ -839,7 +850,7 @@ aside .sidebar a:hover {
 
 .progress-fill {
     height: 100%;
-    background-color: var(--color-primary);
+    background: linear-gradient(90deg, var(--color-primary-dark), var(--color-primary), var(--color-primary-light));
     border-radius: 999px;
     transition: width 0.3s ease;
 }
@@ -973,8 +984,7 @@ aside .sidebar a:hover {
     opacity: 0.85;
 }
 
-.right .theme-toggler img.active,
-body.light-theme .right .theme-toggler img.active {
+.right .theme-toggler img.active {
     background-color: var(--toggler-active-bg);
     border-color: var(--toggler-active-border);
     box-shadow: inset 0 0 10px var(--toggler-active-shadow);
@@ -1022,10 +1032,6 @@ body.light-theme .right .theme-toggler img.active {
     filter: none;
 }
 
-body.light-theme .right .profile-photo img.barberia-logo-img {
-    filter: none;
-}
-
 /* =========================================
    CLIENTES / BARBERÍAS RECIENTES
    ========================================= */
@@ -1064,14 +1070,14 @@ body.light-theme .right .profile-photo img.barberia-logo-img {
     border: 1px solid var(--color-border);
     padding: 1rem 1.25rem;
     border-radius: var(--border-radius-3);
-    box-shadow: 0 8px 20px rgba(var(--color-brand-violet-rgb), 0.32);
+    box-shadow: 0 8px 20px rgba(var(--color-brand-black-rgb), 0.35);
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
 }
 
 .right .recent-updates .updates .update:hover {
     transform: translateY(-2px);
     border-color: var(--hover-border);
-    box-shadow: 0 8px 18px rgba(var(--color-brand-violet-rgb), 0.38);
+    box-shadow: 0 8px 18px rgba(var(--color-brand-black-rgb), 0.42);
 }
 
 .right .recent-updates .updates .update .message p {
@@ -1083,105 +1089,6 @@ body.light-theme .right .profile-photo img.barberia-logo-img {
 .right .recent-updates .updates .update .message b {
     color: var(--color-primary);
     font-weight: var(--font-semibold);
-}
-
-/* =========================================
-   MODO CLARO (Arena #D9D3CC como neutro base)
-   ========================================= */
-
-body.light-theme {
-    --color-primary: #E07600;
-    --color-primary-rgb: 224, 118, 0;
-    --color-primary-dark: #B35E00;
-    --color-primary-darker: #8A4800;
-    --color-primary-light: #FF8C12;
-
-    --color-background: #F6F4F2;
-    --color-surface: #FFFFFF;
-    --color-surface-elevated: #EBE7E3;
-    --color-text: #2B1C33;
-    --color-muted: #66576E;
-    --color-border: #D9D3CC;
-    --color-light: rgba(43, 28, 51, 0.08);
-    --color-on-primary: #1D1222;
-
-    --bg-glow: rgba(255, 140, 18, 0.14);
-    --bg-dots: rgba(43, 28, 51, 0.12);
-    --wrapper-bg: rgba(255, 255, 255, 0.92);
-    --hover-border: var(--color-primary);
-    --icon-tint-bg: rgba(255, 140, 18, 0.14);
-    --toggler-active-bg: rgba(255, 140, 18, 0.22);
-    --toggler-active-border: rgba(224, 118, 0, 0.65);
-    --toggler-active-shadow: rgba(255, 140, 18, 0.18);
-
-    --color-warning: #B35E00;
-    --color-warning-light: #D46F00;
-
-    background-color: var(--color-background);
-    background-image:
-        radial-gradient(circle at 80% 85%, var(--bg-glow), transparent 45%),
-        radial-gradient(var(--bg-dots) 1px, transparent 1px);
-    background-size: 100% 100%, 24px 24px;
-}
-
-body.light-theme .insights>div,
-body.light-theme .canjeos table,
-body.light-theme .config-card,
-body.light-theme .right .recent-updates .updates .update {
-    box-shadow: 0 6px 20px rgba(43, 28, 51, 0.07);
-}
-
-body.light-theme .insights>div:hover,
-body.light-theme .right .recent-updates .updates .update:hover {
-    border-color: var(--color-primary);
-    box-shadow: 0 8px 24px rgba(224, 118, 0, 0.14);
-}
-
-body.light-theme .insights>div>img:first-child {
-    background-color: var(--icon-tint-bg);
-    border-color: rgba(224, 118, 0, 0.35);
-    filter: none;
-}
-
-body.light-theme aside .sidebar a img {
-    filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
-}
-
-body.light-theme aside .sidebar a.active img {
-    filter: drop-shadow(0 0 4px rgba(224, 118, 0, 0.3));
-}
-
-body.light-theme .input-box img {
-    filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
-}
-
-body.light-theme .canjeos table tbody td.warning {
-    color: var(--color-warning);
-    font-weight: var(--font-semibold);
-}
-
-body.light-theme .insights .qr img[alt="QR de la barbería"] {
-    border: 1px solid var(--color-border);
-}
-
-body.light-theme .koin-btn,
-body.light-theme .wrapper .btn {
-    color: var(--color-on-primary);
-}
-
-body.light-theme .right .theme-toggler {
-    background-color: var(--color-surface);
-    border-color: var(--color-border);
-}
-
-body.light-theme .right .theme-toggler img:not(.active) {
-    opacity: 0.45;
-    filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
-}
-
-body.light-theme .right .top button img,
-body.light-theme aside .close img {
-    filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
 }
 
 /* =========================================================================
@@ -1208,7 +1115,7 @@ img#config-logo-preview {
     max-height: 72px !important;
     border-radius: 50% !important;
     object-fit: cover !important;
-    border: 2px solid var(--color-primary) !important;
+    border: 2px solid var(--color-logo-gold) !important;
     background-color: var(--color-surface);
     flex-shrink: 0;
     display: block;
@@ -1432,10 +1339,6 @@ img#config-logo-preview {
         height: 1.6rem;
     }
 
-    body.light-theme .page-centered-section .mobile-topbar button img {
-        filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
-    }
-
     .page-centered-section .mobile-topbar .theme-toggler {
         background-color: var(--color-surface);
         border: 1px solid var(--color-border);
@@ -1461,8 +1364,7 @@ img#config-logo-preview {
         filter: brightness(0) invert(1);
     }
 
-    .page-centered-section .mobile-topbar .theme-toggler img.active,
-    body.light-theme .page-centered-section .mobile-topbar .theme-toggler img.active {
+    .page-centered-section .mobile-topbar .theme-toggler img.active {
         background-color: var(--toggler-active-bg);
         border-color: var(--toggler-active-border);
         opacity: 1;
