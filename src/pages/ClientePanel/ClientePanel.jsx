@@ -12,9 +12,9 @@ import logoutIcon from "../../assets/dashboard/logout.svg";
 import personasIcon from "../../assets/dashboard/personas.svg";
 import menuIcon from "../../assets/dashboard/menu.svg";
 import defaultUserAvatar from "../../assets/userLogin/user.svg";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import "../BarberoPanel/BarberoPanel.css";
 import "./ClientePanel.css";
-import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SWAL_BASE = {
     background: "#121214",
@@ -136,10 +136,6 @@ function limpiarBarberiaQrPendiente() {
 }
 
 export default function ClientePanel() {
-    useDocumentTitle(
-        shopActiva?.nombre ? `${shopActiva.nombre} - Mis cortes | Koin` : "Mis cortes - Koin"
-    );
-
     const navigate = useNavigate();
 
     const [menuOpen, setMenuOpen] = useState(false);
@@ -421,6 +417,10 @@ export default function ClientePanel() {
     const pendienteCanje = shopCanje
         ? canjesPendientes[shopCanje.id] || null
         : null;
+
+    useDocumentTitle(
+        shopActiva?.nombre ? `${shopActiva.nombre} - Mis cortes | Koin` : "Mis cortes - Koin"
+    );
 
     const porcentaje = shopActiva
         ? Math.min(100, Math.round((shopActiva.cortes / shopActiva.meta) * 100))

@@ -12,8 +12,8 @@ import logoutIcon from "../../assets/dashboard/logout.svg";
 import personasIcon from "../../assets/dashboard/personas.svg";
 import menuIcon from "../../assets/dashboard/menu.svg";
 import defaultUserAvatar from "../../assets/userLogin/user.svg";
-import "./BarberoPanel.css";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import "./BarberoPanel.css";
 
 const SWAL_BASE = {
     background: "#121214",
@@ -88,10 +88,6 @@ function abrirModalDetalleBarbero(detalle) {
 }
 
 export default function PanelControl() {
-    useDocumentTitle(
-        barberia?.nombre ? `${barberia.nombre} - Panel | Koin` : "Panel de control - Koin"
-    );
-
     const navigate = useNavigate();
 
     const [menuOpen, setMenuOpen] = useState(false);
@@ -107,6 +103,10 @@ export default function PanelControl() {
     const [clientesFidelidad, setClientesFidelidad] = useState([]);
     const [perfilesMap, setPerfilesMap] = useState({});
     const [canjesPorCliente, setCanjesPorCliente] = useState({});
+
+    useDocumentTitle(
+        barberia?.nombre ? `${barberia.nombre} - Panel | Koin` : "Panel de control - Koin"
+    );
 
     const cargarClientesYCanjes = useCallback(async (barberiaId) => {
         if (!barberiaId) return;
