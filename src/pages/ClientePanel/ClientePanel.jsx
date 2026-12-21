@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
+import {
+    capturarBarberiaQrDesdeUrl,
+    limpiarBarberiaQrPendiente,
+    obtenerBarberiaQrPendiente,
+} from "../../lib/qrBarberia";
 import logoKoin from "../../assets/dashboard/logo.png";
 import closeIcon from "../../assets/dashboard/close.svg";
 import dashboardIcon from "../../assets/dashboard/dashboard.svg";
@@ -22,8 +27,6 @@ const SWAL_BASE = {
     confirmButtonColor: "#E5B84B",
     cancelButtonColor: "#2C2A24",
 };
-
-const QR_STORAGE_KEY = "koin_qr_barberia";
 
 function formatearFecha(fechaIso) {
     const dObj = fechaIso ? new Date(fechaIso) : new Date();
@@ -108,33 +111,6 @@ function escribirCanjesLocales(uid, data) {
     localStorage.setItem(`koin_canjes_${uid}`, JSON.stringify(data));
 }
 
-function obtenerBarberiaQrPendiente() {
-    const params = new URLSearchParams(window.location.search);
-    const desdeUrl = params.get("barberia");
-    if (desdeUrl) return desdeUrl.trim();
-
-    try {
-        const desdeSession = sessionStorage.getItem(QR_STORAGE_KEY);
-        return desdeSession ? desdeSession.trim() : null;
-    } catch {
-        return null;
-    }
-}
-
-function limpiarBarberiaQrPendiente() {
-    try {
-        sessionStorage.removeItem(QR_STORAGE_KEY);
-    } catch {
-        // ignorar
-    }
-
-    const url = new URL(window.location.href);
-    if (url.searchParams.has("barberia")) {
-        url.searchParams.delete("barberia");
-        window.history.replaceState({}, "", url.toString());
-    }
-}
-
 export default function ClientePanel() {
     const navigate = useNavigate();
 
@@ -176,13 +152,31 @@ export default function ClientePanel() {
             .replace(/^u_/, "")
             .replace(/@.*$/, "");
 
-        const perfilResuelto = p || {
-            id: uid,
-            usuario: fallbackUsuario,
-            numero: "",
-            rol: "cliente",
-            avatar_url: "",
-        };
+        let perfilResuelto = p;
+
+        if (!perfilResuelto) {
+            const { data: insertado } = await supabase
+                .from("perfiles")
+                .upsert(
+                    {
+                        id: uid,
+                        usuario: fallbackUsuario,
+                        numero: "",
+                        rol: "cliente",
+                    },
+                    { onConflict: "id" }
+                )
+                .select("id, usuario, numero, rol")
+                .maybeSingle();
+
+            perfilResuelto = insertado || {
+                id: uid,
+                usuario: fallbackUsuario,
+                numero: "",
+                rol: "cliente",
+                avatar_url: "",
+            };
+        }
 
         setPerfil(perfilResuelto);
         return perfilResuelto;
@@ -190,30 +184,7 @@ export default function ClientePanel() {
 
     const cargarBarberiasYFidelidad = useCallback(
         async (uid, canjesActuales, { omitirQr = false } = {}) => {
-            let resultadoQr = null;
-            if (!omitirQr) {
-                const refQr = obtenerBarberiaQrPendiente();
-                if (refQr) {
-                    const { data, error } = await supabase.rpc("vincular_barberia_qr", {
-                        p_codigo: refQr,
-                    });
-                    limpiarBarberiaQrPendiente();
-
-                    if (error) {
-                        resultadoQr = { ok: false, error: error.message };
-                    } else if (!data?.ok) {
-                        resultadoQr = { ok: false, error: data?.error || "QR no válido." };
-                    } else {
-                        resultadoQr = {
-                            ok: true,
-                            barberiaId: data.barberia_id,
-                            nombre: data.nombre || "la barbería",
-                        };
-                    }
-                }
-            }
-
-            const { data: vinculaciones, error: vinError } = await supabase
+            const { data: vinculacionesPrevias, error: vinError } = await supabase
                 .from("cliente_barberias")
                 .select(
                     `
@@ -237,7 +208,65 @@ export default function ClientePanel() {
                 return;
             }
 
-            const barberiasVinculadas = (vinculaciones || [])
+            const idsYaVinculados = new Set(
+                (vinculacionesPrevias || []).map((v) => v.barberia_id).filter(Boolean)
+            );
+
+            let resultadoQr = null;
+            if (!omitirQr) {
+                const refQr = obtenerBarberiaQrPendiente();
+                if (refQr) {
+                    const { data, error } = await supabase.rpc("vincular_barberia_qr", {
+                        p_codigo: refQr,
+                    });
+                    limpiarBarberiaQrPendiente();
+
+                    if (error) {
+                        resultadoQr = { ok: false, error: error.message };
+                    } else if (!data?.ok) {
+                        resultadoQr = { ok: false, error: data?.error || "QR no válido." };
+                    } else {
+                        const yaEstaba =
+                            Boolean(data?.ya_vinculado) ||
+                            idsYaVinculados.has(data.barberia_id);
+
+                        resultadoQr = {
+                            ok: true,
+                            barberiaId: data.barberia_id,
+                            nombre: data.nombre || "la barbería",
+                            yaEstaba,
+                        };
+                    }
+                }
+            }
+
+            let vinculaciones = vinculacionesPrevias || [];
+            if (resultadoQr?.ok) {
+                const { data: vinculacionesFrescas } = await supabase
+                    .from("cliente_barberias")
+                    .select(
+                        `
+          barberia_id,
+          creado_en,
+          barberias (
+            id,
+            nombre,
+            slug,
+            meta_cortes,
+            dueno_id,
+            logo_url
+          )
+        `
+                    )
+                    .eq("cliente_id", uid)
+                    .order("creado_en", { ascending: false });
+
+                if (Array.isArray(vinculacionesFrescas)) {
+                    vinculaciones = vinculacionesFrescas;
+                }
+            }
+
+            const barberiasVinculadas = vinculaciones
                 .map((v) => v.barberias)
                 .filter((b) => b && b.id);
 
@@ -304,9 +333,13 @@ export default function ClientePanel() {
                 activaElegida = resultadoQr.barberiaId;
                 Swal.fire({
                     ...SWAL_BASE,
-                    title: "¡Te uniste a la barbería!",
-                    text: `Ahora estás vinculado a ${mapa[resultadoQr.barberiaId].nombre}. Ya podés sumar cortes con su PIN diario.`,
-                    icon: "success",
+                    title: resultadoQr.yaEstaba
+                        ? "Ya estás en esta barbería"
+                        : "¡Te uniste a la barbería!",
+                    text: resultadoQr.yaEstaba
+                        ? `Ya estabas vinculado a ${mapa[resultadoQr.barberiaId].nombre}.`
+                        : `Ahora estás vinculado a ${mapa[resultadoQr.barberiaId].nombre}. Ya podés sumar cortes con su PIN diario.`,
+                    icon: resultadoQr.yaEstaba ? "info" : "success",
                 });
             } else if (resultadoQr && !resultadoQr.ok) {
                 Swal.fire({
@@ -346,15 +379,7 @@ export default function ClientePanel() {
                 } = await supabase.auth.getSession();
 
                 if (!session?.user) {
-                    const paramsIniciales = new URLSearchParams(window.location.search);
-                    const barQr = paramsIniciales.get("barberia");
-                    if (barQr) {
-                        try {
-                            sessionStorage.setItem(QR_STORAGE_KEY, barQr);
-                        } catch {
-                            // ignorar
-                        }
-                    }
+                    capturarBarberiaQrDesdeUrl();
                     navigate("/", { replace: true });
                     return;
                 }

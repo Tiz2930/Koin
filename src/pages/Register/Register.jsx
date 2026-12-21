@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
+import { capturarBarberiaQrDesdeUrl } from "../../lib/qrBarberia";
 import userIcon from "../../assets/userLogin/user.svg";
 import numberIcon from "../../assets/userLogin/number.svg";
 import lockIcon from "../../assets/userLogin/lock.svg";
@@ -36,6 +37,10 @@ export default function Register() {
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        capturarBarberiaQrDesdeUrl();
+    }, []);
 
     const handleTelefonoChange = (e) => {
         setTelefono(e.target.value.replace(/\D/g, ""));
@@ -106,6 +111,13 @@ export default function Register() {
                     "info"
                 );
                 return;
+            }
+
+            if (!signUpData.session) {
+                await supabase.auth.signInWithPassword({
+                    email: emailTecnico,
+                    password,
+                });
             }
 
             const { error: perfilError } = await supabase.from("perfiles").upsert(
@@ -208,7 +220,10 @@ export default function Register() {
 
                     <div className="registro">
                         <p>
-                            ¿Ya tenés cuenta? <Link to="/">Iniciar sesión</Link>
+                            ¿Ya tenés cuenta?{" "}
+                            <Link to={`/${window.location.search || ""}`}>
+                                Iniciar sesión
+                            </Link>
                         </p>
                     </div>
                 </form>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
+import { capturarBarberiaQrDesdeUrl } from "../../lib/qrBarberia";
 import userIcon from "../../assets/userLogin/user.svg";
 import lockIcon from "../../assets/userLogin/lock.svg";
 import "./Login.css";
@@ -35,6 +36,8 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
+        capturarBarberiaQrDesdeUrl();
+
         const guardado = localStorage.getItem("koin_recordar_usuario");
         if (guardado) {
             setUsuario(guardado);
@@ -215,7 +218,10 @@ export default function Login() {
 
                     <div className="registro">
                         <p>
-                            No tenes cuenta? <Link to="/register">Registrarse</Link>
+                            No tenes cuenta?{" "}
+                            <Link to={`/register${window.location.search || ""}`}>
+                                Registrarse
+                            </Link>
                         </p>
                     </div>
                 </form>
