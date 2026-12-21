@@ -113,11 +113,23 @@ export default function Register() {
                 return;
             }
 
-            if (!signUpData.session) {
-                await supabase.auth.signInWithPassword({
-                    email: emailTecnico,
-                    password,
-                });
+            let sessionActiva = signUpData.session;
+            if (!sessionActiva) {
+                const { data: loginRes, error: loginErr } =
+                    await supabase.auth.signInWithPassword({
+                        email: emailTecnico,
+                        password,
+                    });
+                if (loginErr || !loginRes?.session) {
+                    await mostrarAlerta(
+                        "Sesión no iniciada",
+                        loginErr?.message ||
+                        "Cuenta creada, pero no se pudo abrir sesión automática. Iniciá sesión con el QR.",
+                        "warning"
+                    );
+                    return;
+                }
+                sessionActiva = loginRes.session;
             }
 
             const { error: perfilError } = await supabase.from("perfiles").upsert(

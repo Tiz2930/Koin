@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
@@ -113,6 +113,7 @@ function escribirCanjesLocales(uid, data) {
 
 export default function ClientePanel() {
     const navigate = useNavigate();
+    const qrProcesadoRef = useRef(false);
 
     const [menuOpen, setMenuOpen] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -213,12 +214,14 @@ export default function ClientePanel() {
             );
 
             let resultadoQr = null;
-            if (!omitirQr) {
+            if (!omitirQr && !qrProcesadoRef.current) {
                 const refQr = obtenerBarberiaQrPendiente();
                 if (refQr) {
+                    qrProcesadoRef.current = true;
                     const { data, error } = await supabase.rpc("vincular_barberia_qr", {
                         p_codigo: refQr,
                     });
+                    console.log("vincular_barberia_qr:", { refQr, data, error });
                     limpiarBarberiaQrPendiente();
 
                     if (error) {
@@ -412,6 +415,7 @@ export default function ClientePanel() {
                 const nuevoUid = nuevaSesion.user.id;
                 setUserId((prevUid) => {
                     if (prevUid && prevUid !== nuevoUid) {
+                        qrProcesadoRef.current = false;
                         const canjesNuevos = leerCanjesLocales(nuevoUid);
                         setCanjesPendientes(canjesNuevos);
                         setHistorialExtra([]);
