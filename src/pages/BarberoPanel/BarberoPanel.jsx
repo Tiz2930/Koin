@@ -13,6 +13,7 @@ import personasIcon from "../../assets/dashboard/personas.svg";
 import menuIcon from "../../assets/dashboard/menu.svg";
 import defaultUserAvatar from "../../assets/userLogin/user.svg";
 import "./BarberoPanel.css";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SWAL_BASE = {
     background: "#121214",
@@ -87,6 +88,10 @@ function abrirModalDetalleBarbero(detalle) {
 }
 
 export default function PanelControl() {
+    useDocumentTitle(
+        barberia?.nombre ? `${barberia.nombre} - Panel | Koin` : "Panel de control - Koin"
+    );
+
     const navigate = useNavigate();
 
     const [menuOpen, setMenuOpen] = useState(false);

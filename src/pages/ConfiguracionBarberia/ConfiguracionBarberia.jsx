@@ -14,6 +14,7 @@ import defaultBarberLogo from "../../assets/userLogin/default.webp";
 import "../BarberoPanel/BarberoPanel.css";
 import "../ConfiguracionCliente/ConfiguracionCliente.css";
 import "./ConfiguracionBarberia.css";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SWAL_BASE = {
     background: "#121214",
@@ -26,6 +27,7 @@ const FORMATOS_PERMITIDOS = ["image/png", "image/jpeg", "image/webp"];
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 export default function ConfiguracionBarberia() {
+    useDocumentTitle("Configuración de barbería - Koin");
     const navigate = useNavigate();
     const previewUrlRef = useRef(null);
 

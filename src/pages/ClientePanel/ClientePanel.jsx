@@ -14,6 +14,7 @@ import menuIcon from "../../assets/dashboard/menu.svg";
 import defaultUserAvatar from "../../assets/userLogin/user.svg";
 import "../BarberoPanel/BarberoPanel.css";
 import "./ClientePanel.css";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SWAL_BASE = {
     background: "#121214",
@@ -135,6 +136,10 @@ function limpiarBarberiaQrPendiente() {
 }
 
 export default function ClientePanel() {
+    useDocumentTitle(
+        shopActiva?.nombre ? `${shopActiva.nombre} - Mis cortes | Koin` : "Mis cortes - Koin"
+    );
+
     const navigate = useNavigate();
 
     const [menuOpen, setMenuOpen] = useState(false);

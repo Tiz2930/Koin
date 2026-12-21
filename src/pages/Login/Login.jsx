@@ -5,6 +5,7 @@ import { supabase } from "../../lib/supabase";
 import userIcon from "../../assets/userLogin/user.svg";
 import lockIcon from "../../assets/userLogin/lock.svg";
 import "./login.css";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SWAL_BASE = {
     background: "#121214",
@@ -24,6 +25,8 @@ function mostrarAlerta(titulo, texto, icon = "error") {
 }
 
 export default function Login() {
+    useDocumentTitle("Iniciar sesión - Koin");
+
     const navigate = useNavigate();
 
     const [usuario, setUsuario] = useState("");

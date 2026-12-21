@@ -9,6 +9,7 @@ import numberIcon from "../../assets/userLogin/number.svg";
 import lockIcon from "../../assets/userLogin/lock.svg";
 import "../Login/Login.css";
 import "./RegisterBarbero.css";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SWAL_BASE = {
     background: "#121214",
@@ -38,6 +39,8 @@ function generarSlug(valor) {
 }
 
 export default function RegisterBarbero() {
+    useDocumentTitle("Activar barbería - Koin");
+
     const navigate = useNavigate();
 
     const [codigo, setCodigo] = useState("");

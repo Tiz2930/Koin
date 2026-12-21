@@ -13,6 +13,7 @@ import logoutIcon from "../../assets/dashboard/logout.svg";
 import menuIcon from "../../assets/dashboard/menu.svg";
 import "../BarberoPanel/BarberoPanel.css";
 import "./Qr.css";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SWAL_BASE = {
     background: "#121214",
@@ -22,6 +23,7 @@ const SWAL_BASE = {
 };
 
 export default function QrBarberia() {
+    useDocumentTitle("Código QR - Koin");
     const navigate = useNavigate();
     const qrWrapperRef = useRef(null);
 
