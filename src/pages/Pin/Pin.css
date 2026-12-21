@@ -1,0 +1,21 @@
+/* =========================================
+   GESTIÓN DE PIN (EXTIENDE BarberoPanel.css & Qr.css)
+   ========================================= */
+
+.pin-card-helper {
+    margin-top: 1rem;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.pin-fecha-meta {
+    margin-top: 0.5rem;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}
+
+.pin-fecha-meta strong {
+    color: var(--color-primary);
+    font-weight: var(--font-semibold);
+}
