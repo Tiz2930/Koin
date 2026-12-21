@@ -2,6 +2,27 @@ document.addEventListener("DOMContentLoaded", () => {
   const form = document.querySelector("form");
   if (!form) return;
 
+  const swalBase = {
+    background: "#121214",
+    color: "#F8F6EF",
+    confirmButtonColor: "#E5B84B",
+    cancelButtonColor: "#2C2A24"
+  };
+
+  function mostrarAlerta(titulo, texto, icon = "error") {
+    if (typeof Swal !== "undefined") {
+      return Swal.fire({
+        ...swalBase,
+        title: titulo,
+        text: texto,
+        icon: icon,
+        confirmButtonText: "Aceptar"
+      });
+    }
+    console.warn(`[${icon}] ${titulo}: ${texto}`);
+    return Promise.resolve();
+  }
+
   const inputs = Array.from(form.querySelectorAll("input"));
   const passwordInputs = form.querySelectorAll('input[type="password"]');
   const telefonoInput =
@@ -10,6 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const usuarioInput =
     form.querySelector('#usuario, input[name="usuario"], input[name="username"]') ||
     inputs[0];
+  const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
 
   if (telefonoInput) {
     telefonoInput.addEventListener("input", () => {
@@ -21,7 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
 
     if (typeof supabaseClient === "undefined") {
-      alert("No se cargó el cliente de Supabase.");
+      await mostrarAlerta("Error de conexión", "No se cargó el cliente de Supabase.", "error");
       return;
     }
 
@@ -32,63 +54,79 @@ document.addEventListener("DOMContentLoaded", () => {
     const confirmPassword = passwordInputs[1]?.value;
 
     if (!usuarioLimpio || !telefono || !password) {
-      alert("Completá usuario, número y contraseña.");
+      await mostrarAlerta("Campos incompletos", "Completá usuario, número y contraseña.", "warning");
       return;
     }
 
     if (confirmPassword !== undefined && password !== confirmPassword) {
-      alert("Las contraseñas no coinciden.");
+      await mostrarAlerta("Contraseñas distintas", "Las contraseñas no coinciden.", "warning");
       return;
     }
 
     if (password.length < 6) {
-      alert("La contraseña debe tener al menos 6 caracteres.");
+      await mostrarAlerta("Contraseña corta", "La contraseña debe tener al menos 6 caracteres.", "warning");
       return;
     }
 
     const emailTecnico = `u_${usuarioLimpio}@koin.local`;
+    if (submitBtn) submitBtn.disabled = true;
 
-    const { data: signUpData, error: signUpError } =
-      await supabaseClient.auth.signUp({
-        email: emailTecnico,
-        password,
-        options: {
-          data: {
+    try {
+      const { data: signUpData, error: signUpError } =
+        await supabaseClient.auth.signUp({
+          email: emailTecnico,
+          password,
+          options: {
+            data: {
+              usuario: usuarioLimpio,
+              numero: telefono,
+              rol: "cliente"
+            }
+          }
+        });
+
+      if (signUpError) {
+        await mostrarAlerta("No se pudo registrar", signUpError.message, "error");
+        return;
+      }
+
+      const userId = signUpData.user?.id;
+      if (!userId) {
+        await mostrarAlerta(
+          "Confirmación pendiente",
+          "Revisá que 'Confirm email' esté desactivado en Supabase Auth.",
+          "info"
+        );
+        return;
+      }
+
+      const { error: perfilError } = await supabaseClient
+        .from("perfiles")
+        .upsert(
+          {
+            id: userId,
             usuario: usuarioLimpio,
             numero: telefono,
             rol: "cliente"
-          }
-        }
-      });
+          },
+          { onConflict: "id" }
+        );
 
-    if (signUpError) {
-      alert("No se pudo registrar: " + signUpError.message);
-      return;
+      if (perfilError) {
+        await mostrarAlerta(
+          "Perfil incompleto",
+          "Cuenta creada, pero falló al guardar el perfil: " + perfilError.message,
+          "error"
+        );
+        return;
+      }
+
+      window.location.href = "./cliente-panel.html";
+    } catch (err) {
+      console.error("Error en registro de cliente:", err);
+      await mostrarAlerta("Error inesperado", err?.message || "No se pudo completar el registro.", "error");
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-
-    const userId = signUpData.user?.id;
-    if (!userId) {
-      alert("Revisá que 'Confirm email' esté desactivado en Supabase Auth.");
-      return;
-    }
-
-    const { error: perfilError } = await supabaseClient
-      .from("perfiles")
-      .upsert(
-        {
-          id: userId,
-          usuario: usuarioLimpio,
-          numero: telefono,
-          rol: "cliente"
-        },
-        { onConflict: "id" }
-      );
-
-    if (perfilError) {
-      alert("Cuenta creada, pero falló al guardar el perfil: " + perfilError.message);
-      return;
-    }
-
-    window.location.href = "./cliente-panel.html";
   });
 });
