@@ -1,0 +1,218 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
+import { supabase } from "../../lib/supabase";
+import userIcon from "../../assets/userLogin/user.svg";
+import numberIcon from "../../assets/userLogin/number.svg";
+import lockIcon from "../../assets/userLogin/lock.svg";
+import "../Login/Login.css";
+import "./register.css";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+
+const SWAL_BASE = {
+    background: "#121214",
+    color: "#F8F6EF",
+    confirmButtonColor: "#E5B84B",
+    cancelButtonColor: "#2C2A24",
+};
+
+function mostrarAlerta(titulo, texto, icon = "error") {
+    return Swal.fire({
+        ...SWAL_BASE,
+        title: titulo,
+        text: texto,
+        icon,
+        confirmButtonText: "Aceptar",
+    });
+}
+
+export default function Register() {
+    useDocumentTitle("Crear cuenta - Koin");
+
+    const navigate = useNavigate();
+
+    const [usuario, setUsuario] = useState("");
+    const [telefono, setTelefono] = useState("");
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    const handleTelefonoChange = (e) => {
+        setTelefono(e.target.value.replace(/\D/g, ""));
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        const usuarioLimpio = usuario
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]/g, "");
+        const telefonoLimpio = telefono.replace(/\D/g, "");
+
+        if (!usuarioLimpio || !telefonoLimpio || !password) {
+            await mostrarAlerta(
+                "Campos incompletos",
+                "Completá usuario, número y contraseña.",
+                "warning"
+            );
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            await mostrarAlerta(
+                "Contraseñas distintas",
+                "Las contraseñas no coinciden.",
+                "warning"
+            );
+            return;
+        }
+
+        if (password.length < 6) {
+            await mostrarAlerta(
+                "Contraseña corta",
+                "La contraseña debe tener al menos 6 caracteres.",
+                "warning"
+            );
+            return;
+        }
+
+        const emailTecnico = `u_${usuarioLimpio}@koin.local`;
+        setLoading(true);
+
+        try {
+            const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+                email: emailTecnico,
+                password,
+                options: {
+                    data: {
+                        usuario: usuarioLimpio,
+                        numero: telefonoLimpio,
+                        rol: "cliente",
+                    },
+                },
+            });
+
+            if (signUpError) {
+                await mostrarAlerta("No se pudo registrar", signUpError.message, "error");
+                return;
+            }
+
+            const userId = signUpData.user?.id;
+            if (!userId) {
+                await mostrarAlerta(
+                    "Confirmación pendiente",
+                    "Revisá que 'Confirm email' esté desactivado en Supabase Auth.",
+                    "info"
+                );
+                return;
+            }
+
+            const { error: perfilError } = await supabase.from("perfiles").upsert(
+                {
+                    id: userId,
+                    usuario: usuarioLimpio,
+                    numero: telefonoLimpio,
+                    rol: "cliente",
+                },
+                { onConflict: "id" }
+            );
+
+            if (perfilError) {
+                await mostrarAlerta(
+                    "Perfil incompleto",
+                    "Cuenta creada, pero falló al guardar el perfil: " + perfilError.message,
+                    "error"
+                );
+                return;
+            }
+
+            navigate("/cliente-panel", { replace: true });
+        } catch (err) {
+            console.error("Error en registro de cliente:", err);
+            await mostrarAlerta(
+                "Error inesperado",
+                err?.message || "No se pudo completar el registro.",
+                "error"
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="panel-login panel-register">
+            <div className="wrapper">
+                <form onSubmit={handleSubmit}>
+                    <h1>
+                        <span>K</span>OIN
+                    </h1>
+                    <h3>Registro</h3>
+
+                    <div className="input-box">
+                        <img src={userIcon} alt="" />
+                        <input
+                            type="text"
+                            name="usuario"
+                            placeholder="Nombre de usuario"
+                            value={usuario}
+                            onChange={(e) => setUsuario(e.target.value)}
+                            autoComplete="username"
+                            required
+                        />
+                    </div>
+
+                    <div className="input-box">
+                        <img src={numberIcon} alt="" />
+                        <input
+                            type="tel"
+                            name="telefono"
+                            inputMode="numeric"
+                            placeholder="Numero de telefono"
+                            value={telefono}
+                            onChange={handleTelefonoChange}
+                            autoComplete="tel"
+                            required
+                        />
+                    </div>
+
+                    <div className="input-box">
+                        <img src={lockIcon} alt="" />
+                        <input
+                            type="password"
+                            name="password"
+                            placeholder="Contraseña"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            autoComplete="new-password"
+                            required
+                        />
+                    </div>
+
+                    <div className="input-box">
+                        <img src={lockIcon} alt="" />
+                        <input
+                            type="password"
+                            name="confirmPassword"
+                            placeholder="Confirmar contraseña"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            autoComplete="new-password"
+                            required
+                        />
+                    </div>
+
+                    <button className="btn" type="submit" disabled={loading}>
+                        {loading ? "Creando cuenta..." : "Crear cuenta"}
+                    </button>
+
+                    <div className="registro">
+                        <p>
+                            ¿Ya tenés cuenta? <Link to="/">Iniciar sesión</Link>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}

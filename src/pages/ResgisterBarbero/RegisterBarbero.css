@@ -1,0 +1,28 @@
+/* =========================================
+   ACTIVAR BARBERÍA (EXTIENDE login.css)
+   ========================================= */
+
+.panel-register-barbero .wrapper {
+    width: 410px;
+}
+
+.panel-register-barbero #codigo-activacion {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-family: var(--font-logo);
+}
+
+.panel-register-barbero .slug-preview {
+    margin: -10px 0 16px 14px;
+    font-size: 12.5px;
+    color: var(--color-muted);
+}
+
+.panel-register-barbero .slug-preview span {
+    color: var(--color-logo-gold);
+    font-weight: var(--font-semibold);
+}
+
+.panel-register-barbero .input-box input[type="tel"] {
+    letter-spacing: 0.03em;
+}

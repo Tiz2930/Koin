@@ -1,0 +1,152 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&family=Sora:wght@100..800&family=Space+Grotesk:wght@300..700&display=swap');
+
+:root {
+    /* TIPOGRAFÍAS */
+    --font-primary: 'Manrope', sans-serif;
+    --font-heading: 'Sora', sans-serif;
+    --font-logo: 'Space Grotesk', sans-serif;
+
+    /* PESOS */
+    --font-regular: 400;
+    --font-medium: 500;
+    --font-semibold: 600;
+    --font-bold: 700;
+    --font-extrabold: 800;
+
+    /* COLORES BASE (Black #000000, Off White #F8F6EF, Gold Brillante) */
+    --color-primary: #E5B84B;
+    --color-primary-rgb: 229, 184, 75;
+    --color-primary-dark: #B88624;
+    --color-primary-darker: #8A6014;
+    --color-primary-light: #F6D77B;
+
+    /* GOLD BRILLANTE PARA LOGO */
+    --color-logo-gold: #FFE58F;
+    --color-logo-gold-gradient: linear-gradient(135deg, #FFF3B8 0%, #F6D77B 42%, #E5B84B 78%, #C4932B 100%);
+    --color-logo-gold-glow: drop-shadow(0 0 12px rgba(255, 229, 143, 0.35));
+
+    --color-brand-black: #000000;
+    --color-brand-black-rgb: 0, 0, 0;
+    --color-brand-gold: #E5B84B;
+    --color-brand-gold-rgb: 229, 184, 75;
+    --color-brand-offwhite: #F8F6EF;
+    --color-brand-offwhite-rgb: 248, 246, 239;
+
+    --color-background: #000000;
+    --color-surface: #121214;
+    --color-surface-elevated: #1C1C20;
+    --color-text: #F8F6EF;
+    --color-muted: #B6B1A5;
+    --color-border: #2C2A24;
+    --color-light: rgba(0, 0, 0, 0.55);
+    --color-on-primary: #000000;
+
+    /* FONDOS Y EFECTOS */
+    --bg-glow: rgba(var(--color-primary-rgb), 0.14);
+    --bg-dots: rgba(var(--color-brand-offwhite-rgb), 0.12);
+    --wrapper-bg: rgba(18, 18, 20, 0.9);
+    --hover-border: rgba(var(--color-primary-rgb), 0.65);
+    --icon-tint-bg: rgba(var(--color-primary-rgb), 0.16);
+    --toggler-active-bg: rgba(var(--color-primary-rgb), 0.24);
+    --toggler-active-border: rgba(var(--color-primary-rgb), 0.72);
+    --toggler-active-shadow: rgba(var(--color-primary-rgb), 0.2);
+
+    /* ESTADOS */
+    --color-warning: #E5B84B;
+    --color-warning-light: #F6D77B;
+    --color-success: #3FA67E;
+    --color-error: #E05A67;
+
+    /* RADIOS Y ESPACIADOS */
+    --card-border-radius: 2rem;
+    --border-radius-1: 0.4rem;
+    --border-radius-2: 0.8rem;
+    --border-radius-3: 1.2rem;
+
+    --card-padding: 1.8rem;
+    --padding-1: 1.2rem;
+
+    --box-shadow: 0 2rem 3rem var(--color-light);
+}
+
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: var(--font-primary);
+    list-style: none;
+    border: 0;
+}
+
+body {
+    background-color: var(--color-background);
+    background-image:
+        radial-gradient(circle at 80% 85%, var(--bg-glow), transparent 45%),
+        radial-gradient(var(--bg-dots) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
+    color: var(--color-text);
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* =========================================
+   SKELETON LOADING
+   ========================================= */
+
+@keyframes skeleton-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.skeleton {
+    position: relative;
+    color: transparent !important;
+    border-radius: 8px;
+    background: linear-gradient(90deg,
+            var(--color-surface) 25%,
+            var(--color-border) 50%,
+            var(--color-surface) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.35s ease-in-out infinite;
+    pointer-events: none;
+    user-select: none;
+}
+
+.skeleton img {
+    opacity: 0;
+}
+
+.skeleton-line {
+    display: inline-block;
+    min-width: 7.5rem;
+    height: 1.15em;
+    vertical-align: middle;
+}
+
+.skeleton-num {
+    display: inline-block;
+    min-width: 4.5rem;
+    height: 2.1rem;
+    vertical-align: middle;
+}
+
+.skeleton-qr {
+    display: block;
+    width: 110px;
+    height: 110px;
+    margin-top: 0.5rem;
+    border-radius: 10px;
+}
+
+.skeleton-row {
+    display: inline-block;
+    height: 1rem;
+    width: 85%;
+    vertical-align: middle;
+}

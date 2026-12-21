@@ -1,0 +1,22 @@
+/* =========================================
+   REGISTRO (EXTIENDE login.css)
+   ========================================= */
+
+.panel-register .wrapper {
+    width: 400px;
+}
+
+.panel-register .input-box input[type="tel"] {
+    letter-spacing: 0.03em;
+}
+
+.panel-register .input-box input[type="number"]::-webkit-outer-spin-button,
+.panel-register .input-box input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.panel-register .input-box input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
