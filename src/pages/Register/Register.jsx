@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
-import { capturarBarberiaQrDesdeUrl } from "../../lib/qrBarberia";
+import {
+    capturarBarberiaQrDesdeUrl,
+    guardarAvisoQr,
+    limpiarBarberiaQrPendiente,
+    obtenerBarberiaQrPendiente,
+} from "../../lib/qrBarberia";
 import userIcon from "../../assets/userLogin/user.svg";
 import numberIcon from "../../assets/userLogin/number.svg";
 import lockIcon from "../../assets/userLogin/lock.svg";
@@ -124,7 +129,7 @@ export default function Register() {
                     await mostrarAlerta(
                         "Sesión no iniciada",
                         loginErr?.message ||
-                        "Cuenta creada, pero no se pudo abrir sesión automática. Iniciá sesión con el QR.",
+                            "Cuenta creada, pero no se pudo abrir sesión automática.",
                         "warning"
                     );
                     return;
@@ -149,6 +154,36 @@ export default function Register() {
                     "error"
                 );
                 return;
+            }
+
+            const codigoQr = obtenerBarberiaQrPendiente();
+            if (codigoQr) {
+                const { data: rpcData, error: rpcError } = await supabase.rpc(
+                    "vincular_barberia_qr",
+                    { p_codigo: codigoQr }
+                );
+                console.log("vincular_barberia_qr en Register:", {
+                    codigoQr,
+                    rpcData,
+                    rpcError,
+                });
+
+                if (rpcError || !rpcData?.ok) {
+                    await mostrarAlerta(
+                        "Cuenta creada, QR pendiente",
+                        rpcError?.message ||
+                            rpcData?.error ||
+                            "No se pudo vincular la barbería del QR todavía.",
+                        "warning"
+                    );
+                } else {
+                    limpiarBarberiaQrPendiente();
+                    guardarAvisoQr({
+                        barberiaId: rpcData.barberia_id,
+                        nombre: rpcData.nombre || "la barbería",
+                        yaEstaba: Boolean(rpcData.ya_vinculado),
+                    });
+                }
             }
 
             navigate("/cliente-panel", { replace: true });

@@ -4,6 +4,7 @@ import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
 import {
     capturarBarberiaQrDesdeUrl,
+    consumirAvisoQr,
     limpiarBarberiaQrPendiente,
     obtenerBarberiaQrPendiente,
 } from "../../lib/qrBarberia";
@@ -213,22 +214,26 @@ export default function ClientePanel() {
                 (vinculacionesPrevias || []).map((v) => v.barberia_id).filter(Boolean)
             );
 
-            let resultadoQr = null;
-            if (!omitirQr && !qrProcesadoRef.current) {
+            let resultadoQr = consumirAvisoQr();
+            if (!resultadoQr && !omitirQr && !qrProcesadoRef.current) {
                 const refQr = obtenerBarberiaQrPendiente();
                 if (refQr) {
                     qrProcesadoRef.current = true;
                     const { data, error } = await supabase.rpc("vincular_barberia_qr", {
                         p_codigo: refQr,
                     });
-                    console.log("vincular_barberia_qr:", { refQr, data, error });
-                    limpiarBarberiaQrPendiente();
+                    console.log("vincular_barberia_qr en ClientePanel:", {
+                        refQr,
+                        data,
+                        error,
+                    });
 
                     if (error) {
                         resultadoQr = { ok: false, error: error.message };
                     } else if (!data?.ok) {
                         resultadoQr = { ok: false, error: data?.error || "QR no válido." };
                     } else {
+                        limpiarBarberiaQrPendiente();
                         const yaEstaba =
                             Boolean(data?.ya_vinculado) ||
                             idsYaVinculados.has(data.barberia_id);
@@ -241,6 +246,13 @@ export default function ClientePanel() {
                         };
                     }
                 }
+            } else if (resultadoQr) {
+                resultadoQr = {
+                    ok: true,
+                    barberiaId: resultadoQr.barberiaId,
+                    nombre: resultadoQr.nombre,
+                    yaEstaba: Boolean(resultadoQr.yaEstaba),
+                };
             }
 
             let vinculaciones = vinculacionesPrevias || [];

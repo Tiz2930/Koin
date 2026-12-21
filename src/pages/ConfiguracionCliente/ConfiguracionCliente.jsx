@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
+import { confirmarYEliminarCuenta } from "../../lib/cuentaAcciones";
 import logoKoin from "../../assets/dashboard/logo.png";
 import closeIcon from "../../assets/dashboard/close.svg";
 import dashboardIcon from "../../assets/dashboard/dashboard.svg";
@@ -31,6 +32,7 @@ export default function ConfiguracionUsuario() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [loading, setLoading] = useState(true);
     const [guardando, setGuardando] = useState(false);
+    const [eliminando, setEliminando] = useState(false);
 
     const [userId, setUserId] = useState(null);
     const [perfilInicial, setPerfilInicial] = useState({
@@ -334,6 +336,15 @@ export default function ConfiguracionUsuario() {
         }
     };
 
+    const handleEliminarCuenta = async () => {
+        setEliminando(true);
+        try {
+            await confirmarYEliminarCuenta(navigate);
+        } finally {
+            setEliminando(false);
+        }
+    };
+
     return (
         <div className="panel-control-body page-centered-section">
             <div className="container single-panel-layout">
@@ -416,7 +427,7 @@ export default function ConfiguracionUsuario() {
                                             type="file"
                                             id="config-avatar-input"
                                             accept="image/png, image/jpeg, image/webp"
-                                            disabled={loading || guardando}
+                                            disabled={loading || guardando || eliminando}
                                             onChange={handleAvatarChange}
                                         />
                                         <small className="config-logo-hint">
@@ -432,7 +443,7 @@ export default function ConfiguracionUsuario() {
                                         id="config-usuario-nombre"
                                         className={loading ? "skeleton" : undefined}
                                         value={usuario}
-                                        disabled={loading || guardando}
+                                        disabled={loading || guardando || eliminando}
                                         placeholder="Dejá igual si no querés cambiarlo"
                                         onChange={(e) => setUsuario(e.target.value)}
                                     />
@@ -450,7 +461,7 @@ export default function ConfiguracionUsuario() {
                                         pattern="[0-9]*"
                                         maxLength={15}
                                         value={telefono}
-                                        disabled={loading || guardando}
+                                        disabled={loading || guardando || eliminando}
                                         placeholder="Ej: 2284551234"
                                         autoComplete="tel"
                                         onChange={(e) =>
@@ -464,12 +475,44 @@ export default function ConfiguracionUsuario() {
                                         type="submit"
                                         className="koin-btn"
                                         id="btn-guardar-config-usuario"
-                                        disabled={loading || guardando}
+                                        disabled={loading || guardando || eliminando}
                                     >
                                         {guardando ? "Guardando..." : "Confirmar cambios"}
                                     </button>
                                 </div>
                             </form>
+
+                            <div
+                                style={{
+                                    marginTop: "2rem",
+                                    paddingTop: "1.25rem",
+                                    borderTop: "1px solid #2C2A24",
+                                }}
+                            >
+                                <h3 style={{ color: "#ff6b6b", marginBottom: "0.4rem" }}>
+                                    Zona peligrosa
+                                </h3>
+                                <p
+                                    className="config-logo-hint"
+                                    style={{ marginBottom: "1rem" }}
+                                >
+                                    Al eliminar tu cuenta se borrarán tu perfil, cortes y
+                                    barberías vinculadas de forma permanente.
+                                </p>
+                                <button
+                                    type="button"
+                                    className="koin-btn"
+                                    id="btn-eliminar-cuenta"
+                                    disabled={loading || guardando || eliminando}
+                                    onClick={handleEliminarCuenta}
+                                    style={{
+                                        backgroundColor: "#b91c1c",
+                                        color: "#F8F6EF",
+                                    }}
+                                >
+                                    {eliminando ? "Eliminando..." : "Eliminar cuenta"}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </main>

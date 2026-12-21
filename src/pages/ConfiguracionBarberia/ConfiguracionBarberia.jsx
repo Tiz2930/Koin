@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
+import {
+    confirmarYEliminarBarberia,
+    confirmarYEliminarCliente,
+    confirmarYEliminarCuenta,
+} from "../../lib/cuentaAcciones";
 import logoKoin from "../../assets/dashboard/logo.png";
 import closeIcon from "../../assets/dashboard/close.svg";
 import dashboardIcon from "../../assets/dashboard/dashboard.svg";
@@ -34,9 +39,13 @@ export default function ConfiguracionBarberia() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [loading, setLoading] = useState(true);
     const [guardando, setGuardando] = useState(false);
+    const [eliminandoBarberia, setEliminandoBarberia] = useState(false);
+    const [eliminandoCuenta, setEliminandoCuenta] = useState(false);
+    const [eliminandoClienteId, setEliminandoClienteId] = useState(null);
 
     const [userId, setUserId] = useState(null);
     const [barberia, setBarberia] = useState(null);
+    const [clientes, setClientes] = useState([]);
     const [nombreBarberoInicial, setNombreBarberoInicial] = useState("");
 
     const [nombreBarberia, setNombreBarberia] = useState("");
@@ -44,6 +53,95 @@ export default function ConfiguracionBarberia() {
     const [metaCortes, setMetaCortes] = useState("10");
     const [archivoLogo, setArchivoLogo] = useState(null);
     const [previewLogo, setPreviewLogo] = useState(defaultBarberLogo);
+
+    const ocupado =
+        guardando ||
+        eliminandoBarberia ||
+        eliminandoCuenta ||
+        Boolean(eliminandoClienteId);
+
+    const cargarClientesBarberia = useCallback(async (barberiaId) => {
+        if (!barberiaId) {
+            setClientes([]);
+            return;
+        }
+
+        const { data: rpcRows, error: rpcError } = await supabase.rpc(
+            "listar_clientes_mi_barberia",
+            { p_barberia_id: barberiaId }
+        );
+
+        if (!rpcError && Array.isArray(rpcRows)) {
+            setClientes(
+                rpcRows.map((r) => ({
+                    cliente_id: r.cliente_id,
+                    usuario: (r.usuario || "Cliente").trim(),
+                    numero: (r.numero || "").trim(),
+                    cortes: Number(r.cortes ?? 0),
+                    total_cortes: Number(r.total_cortes ?? 0),
+                    canjes: Number(r.canjes ?? 0),
+                }))
+            );
+            return;
+        }
+
+        if (rpcError) {
+            console.warn("Fallback listar_clientes_mi_barberia:", rpcError.message);
+        }
+
+        const [{ data: vinculos, error: vinError }, { data: fidRows, error: fidError }] =
+            await Promise.all([
+                supabase
+                    .from("cliente_barberias")
+                    .select("cliente_id, creado_en")
+                    .eq("barberia_id", barberiaId)
+                    .order("creado_en", { ascending: false }),
+                supabase
+                    .from("fidelidad_clientes")
+                    .select("cliente_id, cortes, total_cortes, canjes")
+                    .eq("barberia_id", barberiaId),
+            ]);
+
+        if (vinError) console.error("Error leyendo cliente_barberias:", vinError);
+        if (fidError) console.error("Error leyendo fidelidad_clientes:", fidError);
+
+        const fidMap = new Map((fidRows || []).map((f) => [f.cliente_id, f]));
+        const ids = [
+            ...new Set([
+                ...(vinculos || []).map((v) => v.cliente_id).filter(Boolean),
+                ...(fidRows || []).map((f) => f.cliente_id).filter(Boolean),
+            ]),
+        ];
+
+        if (ids.length === 0) {
+            setClientes([]);
+            return;
+        }
+
+        const { data: perfilesRows, error: perError } = await supabase
+            .from("perfiles")
+            .select("id, usuario, numero")
+            .in("id", ids);
+
+        if (perError) console.error("Error leyendo perfiles de clientes:", perError);
+
+        const perfilMap = new Map((perfilesRows || []).map((p) => [p.id, p]));
+
+        setClientes(
+            ids.map((clienteId) => {
+                const p = perfilMap.get(clienteId);
+                const f = fidMap.get(clienteId);
+                return {
+                    cliente_id: clienteId,
+                    usuario: (p?.usuario || `Cliente (${clienteId.slice(0, 6)})`).trim(),
+                    numero: (p?.numero || "").trim(),
+                    cortes: Number(f?.cortes ?? 0),
+                    total_cortes: Number(f?.total_cortes ?? 0),
+                    canjes: Number(f?.canjes ?? 0),
+                };
+            })
+        );
+    }, []);
 
     useEffect(() => {
         let active = true;
@@ -91,6 +189,12 @@ export default function ConfiguracionBarberia() {
                 setNombreBarbero(barbNombre);
                 setMetaCortes(String(metaValida));
                 setPreviewLogo(barActual?.logo_url || defaultBarberLogo);
+
+                if (barActual?.id) {
+                    await cargarClientesBarberia(barActual.id);
+                } else {
+                    setClientes([]);
+                }
             } finally {
                 if (active) setLoading(false);
             }
@@ -111,7 +215,7 @@ export default function ConfiguracionBarberia() {
                 URL.revokeObjectURL(previewUrlRef.current);
             }
         };
-    }, [navigate]);
+    }, [cargarClientesBarberia, navigate]);
 
     const handleLogout = async (e) => {
         e.preventDefault();
@@ -323,6 +427,49 @@ export default function ConfiguracionBarberia() {
         }
     };
 
+    const handleEliminarCliente = async (cliente) => {
+        if (!barberia?.id || !cliente?.cliente_id) return;
+        setEliminandoClienteId(cliente.cliente_id);
+        try {
+            const ok = await confirmarYEliminarCliente(
+                barberia.id,
+                cliente.cliente_id,
+                cliente.usuario
+            );
+            if (ok) {
+                await cargarClientesBarberia(barberia.id);
+            }
+        } finally {
+            setEliminandoClienteId(null);
+        }
+    };
+
+    const handleEliminarBarberia = async () => {
+        if (!barberia?.id) return;
+        setEliminandoBarberia(true);
+        try {
+            const ok = await confirmarYEliminarBarberia(barberia.id, barberia.nombre);
+            if (ok) {
+                setBarberia(null);
+                setClientes([]);
+                setNombreBarberia("");
+                setPreviewLogo(defaultBarberLogo);
+                navigate("/panel-control", { replace: true });
+            }
+        } finally {
+            setEliminandoBarberia(false);
+        }
+    };
+
+    const handleEliminarCuenta = async () => {
+        setEliminandoCuenta(true);
+        try {
+            await confirmarYEliminarCuenta(navigate);
+        } finally {
+            setEliminandoCuenta(false);
+        }
+    };
+
     return (
         <div className="panel-control-body page-centered-section">
             <div className="container single-panel-layout">
@@ -423,7 +570,7 @@ export default function ConfiguracionBarberia() {
                                             type="file"
                                             id="config-logo-input"
                                             accept="image/png, image/jpeg, image/webp"
-                                            disabled={loading || guardando}
+                                            disabled={loading || ocupado}
                                             onChange={handleLogoChange}
                                         />
                                         <small className="config-logo-hint">
@@ -441,7 +588,7 @@ export default function ConfiguracionBarberia() {
                                         id="config-nombre-barberia"
                                         className={loading ? "skeleton" : undefined}
                                         value={nombreBarberia}
-                                        disabled={loading || guardando}
+                                        disabled={loading || ocupado}
                                         placeholder="Dejá igual si no querés cambiarlo"
                                         onChange={(e) => setNombreBarberia(e.target.value)}
                                     />
@@ -454,15 +601,17 @@ export default function ConfiguracionBarberia() {
                                         id="config-barbero"
                                         className={loading ? "skeleton" : undefined}
                                         value={nombreBarbero}
-                                        disabled={loading || guardando}
+                                        disabled={loading || ocupado}
                                         placeholder="Dejá igual si no querés cambiarlo"
                                         onChange={(e) => setNombreBarbero(e.target.value)}
                                     />
-                                    {!loading && nombreBarberoInicial && nombreBarbero !== nombreBarberoInicial && (
-                                        <small className="config-barberia-error-inline">
-                                            Si cambiás el usuario, recordá usar el nuevo al iniciar sesión.
-                                        </small>
-                                    )}
+                                    {!loading &&
+                                        nombreBarberoInicial &&
+                                        nombreBarbero !== nombreBarberoInicial && (
+                                            <small className="config-barberia-error-inline">
+                                                Si cambiás el usuario, recordá usar el nuevo al iniciar sesión.
+                                            </small>
+                                        )}
                                 </div>
 
                                 <div className="config-field">
@@ -476,7 +625,7 @@ export default function ConfiguracionBarberia() {
                                         value={metaCortes}
                                         min={1}
                                         max={50}
-                                        disabled={loading || guardando}
+                                        disabled={loading || ocupado}
                                         placeholder="10"
                                         onChange={(e) => setMetaCortes(e.target.value)}
                                     />
@@ -487,12 +636,151 @@ export default function ConfiguracionBarberia() {
                                         type="submit"
                                         className="koin-btn"
                                         id="btn-guardar-config-barberia"
-                                        disabled={loading || guardando}
+                                        disabled={loading || ocupado}
                                     >
                                         {guardando ? "Guardando..." : "Confirmar cambios"}
                                     </button>
                                 </div>
                             </form>
+
+                            {barberia?.id && (
+                                <div
+                                    style={{
+                                        marginTop: "2rem",
+                                        paddingTop: "1.25rem",
+                                        borderTop: "1px solid #2C2A24",
+                                    }}
+                                >
+                                    <h3 style={{ marginBottom: "0.4rem" }}>
+                                        Clientes vinculados ({clientes.length})
+                                    </h3>
+                                    <p
+                                        className="config-logo-hint"
+                                        style={{ marginBottom: "0.85rem" }}
+                                    >
+                                        Podés quitar clientes de tu barbería y borrar su fidelidad
+                                        asociada en ella.
+                                    </p>
+
+                                    {clientes.length === 0 ? (
+                                        <p className="config-logo-hint">
+                                            No hay clientes vinculados todavía.
+                                        </p>
+                                    ) : (
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                gap: "0.6rem",
+                                            }}
+                                        >
+                                            {clientes.map((cliente) => (
+                                                <div
+                                                    key={cliente.cliente_id}
+                                                    style={{
+                                                        display: "flex",
+                                                        justifyContent: "space-between",
+                                                        alignItems: "center",
+                                                        gap: "0.75rem",
+                                                        padding: "0.7rem 0.9rem",
+                                                        borderRadius: "8px",
+                                                        border: "1px solid #2C2A24",
+                                                        backgroundColor: "#17171a",
+                                                    }}
+                                                >
+                                                    <div>
+                                                        <strong>{cliente.usuario}</strong>
+                                                        <div className="config-logo-hint">
+                                                            Cortes: {cliente.cortes} · Total:{" "}
+                                                            {cliente.total_cortes} · Canjes:{" "}
+                                                            {cliente.canjes}
+                                                            {cliente.numero ? ` · Tel: ${cliente.numero}` : ""}
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="btn-ver-detalle"
+                                                        disabled={
+                                                            loading ||
+                                                            ocupado ||
+                                                            eliminandoClienteId === cliente.cliente_id
+                                                        }
+                                                        onClick={() => handleEliminarCliente(cliente)}
+                                                        style={{
+                                                            backgroundColor: "#7f1d1d",
+                                                            color: "#F8F6EF",
+                                                        }}
+                                                    >
+                                                        {eliminandoClienteId === cliente.cliente_id
+                                                            ? "Quitando..."
+                                                            : "Eliminar"}
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            <div
+                                style={{
+                                    marginTop: "2rem",
+                                    paddingTop: "1.25rem",
+                                    borderTop: "1px solid #2C2A24",
+                                }}
+                            >
+                                <h3 style={{ color: "#ff6b6b", marginBottom: "0.4rem" }}>
+                                    Zona peligrosa
+                                </h3>
+                                <p
+                                    className="config-logo-hint"
+                                    style={{ marginBottom: "1rem" }}
+                                >
+                                    Estas acciones eliminan datos de forma permanente en Supabase.
+                                </p>
+
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        flexWrap: "wrap",
+                                        gap: "0.75rem",
+                                    }}
+                                >
+                                    {barberia?.id && (
+                                        <button
+                                            type="button"
+                                            className="koin-btn"
+                                            id="btn-eliminar-barberia"
+                                            disabled={loading || ocupado}
+                                            onClick={handleEliminarBarberia}
+                                            style={{
+                                                backgroundColor: "#991b1b",
+                                                color: "#F8F6EF",
+                                            }}
+                                        >
+                                            {eliminandoBarberia
+                                                ? "Eliminando barbería..."
+                                                : "Eliminar barbería"}
+                                        </button>
+                                    )}
+
+                                    <button
+                                        type="button"
+                                        className="koin-btn"
+                                        id="btn-eliminar-cuenta-barbero"
+                                        disabled={loading || ocupado}
+                                        onClick={handleEliminarCuenta}
+                                        style={{
+                                            backgroundColor: "#b91c1c",
+                                            color: "#F8F6EF",
+                                        }}
+                                    >
+                                        {eliminandoCuenta
+                                            ? "Eliminando cuenta..."
+                                            : "Eliminar cuenta"}
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </main>
