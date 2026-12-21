@@ -13,15 +13,44 @@
     --font-bold: 700;
     --font-extrabold: 800;
 
-    /* COLORES */
-    --color-primary: #C5F36A;
-    --color-background: #111315;
-    --color-surface: #292D2E;
-    --color-text: #F5F5F0;
-    --color-muted: #858B8C;
-    --color-border: #383D3E;
-    --color-light: rgba(0, 0, 0, 0.35);
+    /* COLORES BASE (Violeta #2B1C33, Arena #D9D3CC, Naranja #FF8C12) */
+    --color-primary: #FF8C12;
+    --color-primary-rgb: 255, 140, 18;
+    --color-primary-dark: #E07600;
+    --color-primary-darker: #B35E00;
+    --color-primary-light: #FFA342;
 
+    --color-brand-violet: #2B1C33;
+    --color-brand-violet-rgb: 43, 28, 51;
+    --color-brand-sand: #D9D3CC;
+    --color-brand-sand-rgb: 217, 211, 204;
+
+    --color-background: #1D1222;
+    --color-surface: #2B1C33;
+    --color-surface-elevated: #362440;
+    --color-text: #F6F4F2;
+    --color-muted: #C2B8C7;
+    --color-border: #432D4F;
+    --color-light: rgba(18, 11, 22, 0.45);
+    --color-on-primary: #1D1222;
+
+    /* FONDOS Y EFECTOS */
+    --bg-glow: rgba(var(--color-primary-rgb), 0.14);
+    --bg-dots: rgba(var(--color-brand-sand-rgb), 0.14);
+    --wrapper-bg: rgba(43, 28, 51, 0.86);
+    --hover-border: rgba(var(--color-primary-rgb), 0.55);
+    --icon-tint-bg: rgba(var(--color-primary-rgb), 0.16);
+    --toggler-active-bg: rgba(var(--color-primary-rgb), 0.28);
+    --toggler-active-border: rgba(var(--color-primary-rgb), 0.72);
+    --toggler-active-shadow: rgba(var(--color-primary-rgb), 0.22);
+
+    /* ESTADOS */
+    --color-warning: #FF8C12;
+    --color-warning-light: #FFA342;
+    --color-success: #3FA67E;
+    --color-error: #E05A67;
+
+    /* RADIOS Y ESPACIADOS */
     --card-border-radius: 2rem;
     --border-radius-1: 0.4rem;
     --border-radius-2: 0.8rem;
@@ -45,8 +74,8 @@
 body {
     background-color: var(--color-background);
     background-image:
-        radial-gradient(circle at 80% 85%, rgba(197, 243, 106, 0.10), transparent 45%),
-        radial-gradient(rgba(133, 139, 140, 0.20) 1px, transparent 1px);
+        radial-gradient(circle at 80% 85%, var(--bg-glow), transparent 45%),
+        radial-gradient(var(--bg-dots) 1px, transparent 1px);
     background-size: 100% 100%, 24px 24px;
     color: var(--color-text);
     transition: background-color 0.25s ease, color 0.25s ease;
@@ -70,12 +99,10 @@ body {
     position: relative;
     color: transparent !important;
     border-radius: 8px;
-    background: linear-gradient(
-        90deg,
-        var(--color-surface) 25%,
-        var(--color-border) 50%,
-        var(--color-surface) 75%
-    );
+    background: linear-gradient(90deg,
+            var(--color-surface) 25%,
+            var(--color-border) 50%,
+            var(--color-surface) 75%);
     background-size: 200% 100%;
     animation: skeleton-shimmer 1.35s ease-in-out infinite;
     pointer-events: none;
@@ -116,12 +143,10 @@ body {
 }
 
 body.light-theme .skeleton {
-    background: linear-gradient(
-        90deg,
-        #E6EAE4 25%,
-        #D4D9D1 50%,
-        #E6EAE4 75%
-    );
+    background: linear-gradient(90deg,
+            #EBE7E3 25%,
+            #D9D3CC 50%,
+            #EBE7E3 75%);
     background-size: 200% 100%;
 }
 
@@ -145,8 +170,8 @@ body.light-theme .skeleton {
     border: 1px solid var(--color-border);
     border-radius: 16px;
     padding: 35px 40px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
-    background-color: rgba(41, 45, 46, 0.84);
+    box-shadow: 0 12px 32px rgba(var(--color-brand-violet-rgb), 0.55);
+    background-color: var(--wrapper-bg);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
 }
@@ -225,11 +250,13 @@ body.light-theme .skeleton {
 }
 
 .input-box img {
-    filter: brightness(0) saturate(100%) invert(58%) sepia(4%) saturate(263%) hue-rotate(140deg) brightness(93%) contrast(88%);
+    opacity: 0.72;
+    filter: brightness(0) invert(1);
 }
 
 .input-box:focus-within img {
-    filter: brightness(0) saturate(100%) invert(91%) sepia(24%) saturate(857%) hue-rotate(33deg) brightness(102%) contrast(92%);
+    opacity: 1;
+    filter: none;
 }
 
 .wrapper .recordar {
@@ -274,18 +301,19 @@ body.light-theme .skeleton {
     border-radius: 40px;
     cursor: pointer;
     font-size: 16px;
-    color: var(--color-surface);
+    color: var(--color-on-primary);
     font-weight: var(--font-bold);
     margin-top: 6px;
-    transition: transform 0.15s ease, filter 0.2s ease;
+    transition: transform 0.15s ease, background-color 0.2s ease;
 }
 
 .wrapper .btn:hover {
-    filter: brightness(1.06);
+    background-color: var(--color-primary-light);
 }
 
 .wrapper .btn:active {
     transform: scale(0.98);
+    background-color: var(--color-primary-dark);
 }
 
 .wrapper .registro {
@@ -405,8 +433,9 @@ aside .sidebar a {
 aside .sidebar a img {
     width: 1.4rem;
     height: 1.4rem;
-    filter: brightness(0) saturate(100%) invert(58%) sepia(4%) saturate(263%) hue-rotate(140deg) brightness(93%) contrast(88%);
-    transition: filter 0.25s ease, transform 0.25s ease;
+    opacity: 0.68;
+    filter: brightness(0) invert(1);
+    transition: filter 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
 }
 
 aside .sidebar a h3 {
@@ -428,7 +457,8 @@ aside .sidebar a.active {
 }
 
 aside .sidebar a.active img {
-    filter: brightness(0) saturate(100%) invert(91%) sepia(24%) saturate(857%) hue-rotate(33deg) brightness(102%) contrast(92%);
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(var(--color-primary-rgb), 0.45));
 }
 
 aside .sidebar a:hover {
@@ -524,14 +554,14 @@ aside .sidebar a:hover {
     border: 1px solid var(--color-border);
     padding: 1.5rem;
     border-radius: 16px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 10px 24px rgba(var(--color-brand-violet-rgb), 0.35);
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
 }
 
 .insights>div:hover {
     transform: translateY(-2px);
-    border-color: rgba(197, 243, 106, 0.45);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    border-color: var(--hover-border);
+    box-shadow: 0 8px 20px rgba(var(--color-brand-violet-rgb), 0.42);
 }
 
 /* Ícono circular superior */
@@ -540,8 +570,8 @@ aside .sidebar a:hover {
     height: 44px;
     padding: 0.6rem;
     border-radius: 50%;
-    background-color: rgba(197, 243, 106, 0.12);
-    filter: brightness(0) saturate(100%) invert(91%) sepia(24%) saturate(857%) hue-rotate(33deg) brightness(102%) contrast(92%);
+    background-color: var(--icon-tint-bg);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.35);
 }
 
 /* Contenido interno de la tarjeta */
@@ -584,7 +614,7 @@ aside .sidebar a:hover {
     height: 110px;
     margin-top: 0.5rem;
     border-radius: 10px;
-    background-color: var(--color-text);
+    background-color: var(--color-brand-sand);
     padding: 6px;
 }
 
@@ -610,7 +640,7 @@ aside .sidebar a:hover {
     border: 1px solid var(--color-border);
     border-radius: var(--border-radius-3);
     text-align: center;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 12px 28px rgba(var(--color-brand-violet-rgb), 0.42);
     transition: all 300ms ease;
     overflow: hidden;
 }
@@ -641,7 +671,7 @@ aside .sidebar a:hover {
 }
 
 .canjeos table tbody td.warning {
-    color: #F5C451;
+    color: var(--color-warning-light);
     font-weight: var(--font-medium);
 }
 
@@ -703,7 +733,7 @@ aside .sidebar a:hover {
     padding: 0.65rem 1.25rem;
     border-radius: 40px;
     background-color: var(--color-primary);
-    color: var(--color-surface);
+    color: var(--color-on-primary);
     font-family: var(--font-primary);
     font-weight: var(--font-bold);
     font-size: 0.85rem;
@@ -712,21 +742,21 @@ aside .sidebar a:hover {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.15s ease, filter 0.2s ease;
+    transition: transform 0.15s ease, background-color 0.2s ease;
 }
 
 .koin-btn:hover {
-    filter: brightness(1.06);
+    background-color: var(--color-primary-light);
 }
 
 .koin-btn:active {
     transform: scale(0.98);
+    background-color: var(--color-primary-dark);
 }
 
 .koin-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
-    filter: none;
 }
 
 .koin-btn-outline {
@@ -759,7 +789,7 @@ aside .sidebar a:hover {
     padding: 1.6rem;
     max-width: 540px;
     width: 100%;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 10px 24px rgba(var(--color-brand-violet-rgb), 0.35);
 }
 
 .config-field {
@@ -934,20 +964,20 @@ aside .sidebar a:hover {
     border-radius: calc(var(--border-radius-2) - 3px);
     background-color: transparent;
     border: 1px solid transparent;
-    opacity: 0.45;
+    opacity: 0.5;
     filter: brightness(0) invert(1);
     transition: background-color 0.25s ease, border-color 0.25s ease, filter 0.25s ease, opacity 0.25s ease, box-shadow 0.25s ease;
 }
 
 .right .theme-toggler img:hover {
-    opacity: 0.8;
+    opacity: 0.85;
 }
 
 .right .theme-toggler img.active,
 body.light-theme .right .theme-toggler img.active {
-    background-color: rgba(197, 243, 106, 0.32);
-    border-color: rgba(197, 243, 106, 0.65);
-    box-shadow: inset 0 0 10px rgba(197, 243, 106, 0.18);
+    background-color: var(--toggler-active-bg);
+    border-color: var(--toggler-active-border);
+    box-shadow: inset 0 0 10px var(--toggler-active-shadow);
     opacity: 1;
     filter: brightness(0) invert(1);
 }
@@ -979,7 +1009,21 @@ body.light-theme .right .theme-toggler img.active {
     width: 60%;
     height: 60%;
     object-fit: contain;
-    filter: brightness(0) saturate(100%) invert(58%) sepia(4%) saturate(263%) hue-rotate(140deg) brightness(93%) contrast(88%);
+    opacity: 0.78;
+    filter: brightness(0) invert(1);
+}
+
+/* Logo de la barbería en el perfil superior derecho */
+.right .profile-photo img.barberia-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 1;
+    filter: none;
+}
+
+body.light-theme .right .profile-photo img.barberia-logo-img {
+    filter: none;
 }
 
 /* =========================================
@@ -1020,14 +1064,14 @@ body.light-theme .right .theme-toggler img.active {
     border: 1px solid var(--color-border);
     padding: 1rem 1.25rem;
     border-radius: var(--border-radius-3);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 8px 20px rgba(var(--color-brand-violet-rgb), 0.32);
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
 }
 
 .right .recent-updates .updates .update:hover {
     transform: translateY(-2px);
-    border-color: rgba(197, 243, 106, 0.45);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+    border-color: var(--hover-border);
+    box-shadow: 0 8px 18px rgba(var(--color-brand-violet-rgb), 0.38);
 }
 
 .right .recent-updates .updates .update .message p {
@@ -1042,22 +1086,41 @@ body.light-theme .right .theme-toggler img.active {
 }
 
 /* =========================================
-   MODO CLARO
+   MODO CLARO (Arena #D9D3CC como neutro base)
    ========================================= */
 
 body.light-theme {
-    --color-primary: #6D9E18;
-    --color-background: #F2F4F0;
+    --color-primary: #E07600;
+    --color-primary-rgb: 224, 118, 0;
+    --color-primary-dark: #B35E00;
+    --color-primary-darker: #8A4800;
+    --color-primary-light: #FF8C12;
+
+    --color-background: #F6F4F2;
     --color-surface: #FFFFFF;
-    --color-text: #141718;
-    --color-muted: #5E6567;
-    --color-border: #DFE3DC;
-    --color-light: rgba(20, 23, 24, 0.06);
+    --color-surface-elevated: #EBE7E3;
+    --color-text: #2B1C33;
+    --color-muted: #66576E;
+    --color-border: #D9D3CC;
+    --color-light: rgba(43, 28, 51, 0.08);
+    --color-on-primary: #1D1222;
+
+    --bg-glow: rgba(255, 140, 18, 0.14);
+    --bg-dots: rgba(43, 28, 51, 0.12);
+    --wrapper-bg: rgba(255, 255, 255, 0.92);
+    --hover-border: var(--color-primary);
+    --icon-tint-bg: rgba(255, 140, 18, 0.14);
+    --toggler-active-bg: rgba(255, 140, 18, 0.22);
+    --toggler-active-border: rgba(224, 118, 0, 0.65);
+    --toggler-active-shadow: rgba(255, 140, 18, 0.18);
+
+    --color-warning: #B35E00;
+    --color-warning-light: #D46F00;
 
     background-color: var(--color-background);
     background-image:
-        radial-gradient(circle at 80% 85%, rgba(163, 224, 54, 0.18), transparent 45%),
-        radial-gradient(rgba(94, 101, 103, 0.18) 1px, transparent 1px);
+        radial-gradient(circle at 80% 85%, var(--bg-glow), transparent 45%),
+        radial-gradient(var(--bg-dots) 1px, transparent 1px);
     background-size: 100% 100%, 24px 24px;
 }
 
@@ -1065,26 +1128,35 @@ body.light-theme .insights>div,
 body.light-theme .canjeos table,
 body.light-theme .config-card,
 body.light-theme .right .recent-updates .updates .update {
-    box-shadow: 0 6px 20px rgba(20, 23, 24, 0.06);
+    box-shadow: 0 6px 20px rgba(43, 28, 51, 0.07);
 }
 
 body.light-theme .insights>div:hover,
 body.light-theme .right .recent-updates .updates .update:hover {
     border-color: var(--color-primary);
-    box-shadow: 0 8px 24px rgba(109, 158, 24, 0.14);
+    box-shadow: 0 8px 24px rgba(224, 118, 0, 0.14);
 }
 
 body.light-theme .insights>div>img:first-child {
-    background-color: rgba(109, 158, 24, 0.12);
-    filter: brightness(0) saturate(100%) invert(53%) sepia(57%) saturate(584%) hue-rotate(41deg) brightness(93%) contrast(91%);
+    background-color: var(--icon-tint-bg);
+    border-color: rgba(224, 118, 0, 0.35);
+    filter: none;
+}
+
+body.light-theme aside .sidebar a img {
+    filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
 }
 
 body.light-theme aside .sidebar a.active img {
-    filter: brightness(0) saturate(100%) invert(53%) sepia(57%) saturate(584%) hue-rotate(41deg) brightness(93%) contrast(91%);
+    filter: drop-shadow(0 0 4px rgba(224, 118, 0, 0.3));
+}
+
+body.light-theme .input-box img {
+    filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
 }
 
 body.light-theme .canjeos table tbody td.warning {
-    color: #C48A12;
+    color: var(--color-warning);
     font-weight: var(--font-semibold);
 }
 
@@ -1094,7 +1166,7 @@ body.light-theme .insights .qr img[alt="QR de la barbería"] {
 
 body.light-theme .koin-btn,
 body.light-theme .wrapper .btn {
-    color: #111315;
+    color: var(--color-on-primary);
 }
 
 body.light-theme .right .theme-toggler {
@@ -1104,12 +1176,91 @@ body.light-theme .right .theme-toggler {
 
 body.light-theme .right .theme-toggler img:not(.active) {
     opacity: 0.45;
-    filter: brightness(0) saturate(100%) invert(10%);
+    filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
 }
 
 body.light-theme .right .top button img,
 body.light-theme aside .close img {
-    filter: brightness(0) saturate(100%) invert(15%);
+    filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
+}
+
+/* =========================================================================
+   LOGO Y SELECTOR EN CONFIGURACIÓN (TAMAÑO FIJO BLINDADO)
+   ========================================================================= */
+.config-logo-box {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    padding: 1rem;
+    border-radius: var(--border-radius-2);
+    background-color: var(--color-background);
+    border: 1px solid var(--color-border);
+    width: 100%;
+    max-width: 100%;
+}
+
+.config-logo-preview,
+img#config-logo-preview {
+    width: 72px !important;
+    height: 72px !important;
+    min-width: 72px !important;
+    max-width: 72px !important;
+    max-height: 72px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    border: 2px solid var(--color-primary) !important;
+    background-color: var(--color-surface);
+    flex-shrink: 0;
+    display: block;
+}
+
+.config-logo-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.config-logo-controls label {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 0.85rem;
+    font-weight: var(--font-semibold);
+}
+
+.config-logo-controls input[type="file"] {
+    width: 100%;
+    max-width: 100%;
+    font-size: 0.82rem;
+    color: var(--color-muted);
+    cursor: pointer;
+}
+
+.config-logo-controls input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--color-border);
+    border-radius: 40px;
+    background-color: var(--color-surface);
+    color: var(--color-primary);
+    font-family: var(--font-primary);
+    font-weight: var(--font-semibold);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.config-logo-controls input[type="file"]::file-selector-button:hover {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.config-logo-hint {
+    font-size: 0.78rem;
+    color: var(--color-muted);
+    line-height: 1.35;
 }
 
 /* =========================================
@@ -1282,7 +1433,7 @@ body.light-theme aside .close img {
     }
 
     body.light-theme .page-centered-section .mobile-topbar button img {
-        filter: brightness(0) saturate(100%) invert(15%);
+        filter: brightness(0) saturate(100%) invert(14%) sepia(24%) saturate(1375%) hue-rotate(234deg) brightness(92%) contrast(94%);
     }
 
     .page-centered-section .mobile-topbar .theme-toggler {
@@ -1306,14 +1457,14 @@ body.light-theme aside .close img {
         border-radius: calc(var(--border-radius-2) - 3px);
         background-color: transparent;
         border: 1px solid transparent;
-        opacity: 0.45;
+        opacity: 0.5;
         filter: brightness(0) invert(1);
     }
 
     .page-centered-section .mobile-topbar .theme-toggler img.active,
     body.light-theme .page-centered-section .mobile-topbar .theme-toggler img.active {
-        background-color: rgba(197, 243, 106, 0.32);
-        border-color: rgba(197, 243, 106, 0.65);
+        background-color: var(--toggler-active-bg);
+        border-color: var(--toggler-active-border);
         opacity: 1;
         filter: brightness(0) invert(1);
     }
@@ -1413,5 +1564,10 @@ body.light-theme aside .close img {
     .right .top button img {
         width: 1.6rem;
         height: 1.6rem;
+    }
+
+    .config-logo-box {
+        flex-direction: column;
+        align-items: flex-start;
     }
 }

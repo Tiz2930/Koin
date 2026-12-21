@@ -78,8 +78,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     // 3. REFERENCIAS DEL DOM (PANEL CLIENTE + CONFIGURACIÓN USUARIO)
     // =========================================================================
     const formConfigUsuario = document.getElementById("form-config-usuario");
+    const inputAvatarUsuario = document.getElementById("config-avatar-input");
+    const previewAvatarUsuario = document.getElementById("config-avatar-preview");
     const inputNombreUsuario = document.getElementById("config-usuario-nombre");
     const inputTelefonoUsuario = document.getElementById("config-usuario-telefono");
+    const btnGuardarConfigUsuario = document.getElementById("btn-guardar-config-usuario");
+    const headerAvatarImgEl = document.querySelector(".right .top .profile .profile-photo img");
 
     const tituloBarberiaEl = document.getElementById("cliente-titulo-barberia");
     const selectBarberiaActiva = document.getElementById("select-barberia-activa");
@@ -117,6 +121,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     let barberiasMap = {};
     let barberiaActivaId = null;
     let canjesPendientes = {};
+    let archivoAvatarSeleccionado = null;
+    let urlPreviewAvatarTemporal = null;
 
     function cargarCanjesLocales(uid) {
         const key = `koin_canjes_${uid}`;
@@ -134,6 +140,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function aplicarDatosClienteEnUI() {
         const nombreMostrar = (perfil?.usuario || "Usuario").trim();
         const telefonoMostrar = (perfil?.numero || "").trim();
+        const avatarUrl = (perfil?.avatar_url || "").trim();
 
         document.querySelectorAll(".right .top .profile .info p b, #cliente-nombre-header").forEach((el) => {
             el.textContent = nombreMostrar;
@@ -144,6 +151,24 @@ document.addEventListener("DOMContentLoaded", async () => {
             el.textContent = telefonoMostrar ? `Tel: ${telefonoMostrar}` : "Cliente";
             quitarSkeleton(el);
         });
+
+        if (headerAvatarImgEl) {
+            if (avatarUrl) {
+                headerAvatarImgEl.src = avatarUrl;
+                headerAvatarImgEl.alt = `Foto de ${nombreMostrar}`;
+                headerAvatarImgEl.classList.add("barberia-logo-img");
+            } else {
+                headerAvatarImgEl.src = "./img/userLogin/user.svg";
+                headerAvatarImgEl.alt = "";
+                headerAvatarImgEl.classList.remove("barberia-logo-img");
+            }
+            quitarSkeleton(headerAvatarImgEl);
+        }
+
+        if (previewAvatarUsuario) {
+            previewAvatarUsuario.src = avatarUrl || "./img/userLogin/user.svg";
+            quitarSkeleton(previewAvatarUsuario);
+        }
 
         if (inputNombreUsuario) {
             inputNombreUsuario.value = perfil?.usuario || "";
@@ -157,11 +182,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     async function cargarPerfilActual(sesionActual = null) {
-        const { data: p } = await supabaseClient
+        let p = null;
+        const conAvatar = await supabaseClient
             .from("perfiles")
-            .select("id, usuario, numero, rol")
+            .select("id, usuario, numero, rol, avatar_url")
             .eq("id", userId)
             .maybeSingle();
+
+        if (!conAvatar.error) {
+            p = conAvatar.data;
+        } else {
+            const sinAvatar = await supabaseClient
+                .from("perfiles")
+                .select("id, usuario, numero, rol")
+                .eq("id", userId)
+                .maybeSingle();
+            p = sinAvatar.data;
+        }
 
         const emailBase = sesionActual?.user?.email || session.user.email || "usuario";
         const fallbackUsuario = emailBase.replace(/^u_/, "").replace(/@.*$/, "");
@@ -170,10 +207,79 @@ document.addEventListener("DOMContentLoaded", async () => {
             id: userId,
             usuario: fallbackUsuario,
             numero: "",
-            rol: "cliente"
+            rol: "cliente",
+            avatar_url: ""
         };
 
         aplicarDatosClienteEnUI();
+    }
+
+    async function guardarPerfilEnBaseDeDatos(uid, payload) {
+        let { data: actualizada, error } = await supabaseClient
+            .from("perfiles")
+            .update(payload)
+            .eq("id", uid)
+            .select()
+            .maybeSingle();
+
+        if (error && Object.prototype.hasOwnProperty.call(payload, "avatar_url")) {
+            const payloadSinAvatar = { ...payload };
+            delete payloadSinAvatar.avatar_url;
+
+            if (Object.keys(payloadSinAvatar).length > 0) {
+                const retry = await supabaseClient
+                    .from("perfiles")
+                    .update(payloadSinAvatar)
+                    .eq("id", uid)
+                    .select()
+                    .maybeSingle();
+
+                if (retry.error) {
+                    throw new Error(retry.error.message);
+                }
+                actualizada = retry.data;
+                console.warn("Columna avatar_url no existe en perfiles; se guardaron los demás campos.");
+            } else {
+                throw new Error("La columna avatar_url no existe en la tabla perfiles. Ejecutá el ALTER TABLE en Supabase.");
+            }
+        } else if (error) {
+            throw new Error(error.message);
+        }
+
+        if (!actualizada) {
+            throw new Error("No se actualizó ninguna fila en perfiles (verificá las políticas RLS en Supabase).");
+        }
+
+        return actualizada;
+    }
+
+    async function subirAvatarUsuario(archivo) {
+        const ext = (archivo.name.split(".").pop() || "png").toLowerCase();
+        const rutaArchivo = `${userId}/avatar-${Date.now()}.${ext}`;
+
+        const bucketsCandidatos = ["avatares-usuarios", "logos-barberias"];
+        let ultimoError = null;
+
+        for (const bucket of bucketsCandidatos) {
+            const { error: uploadError } = await supabaseClient.storage
+                .from(bucket)
+                .upload(rutaArchivo, archivo, {
+                    cacheControl: "3600",
+                    upsert: true
+                });
+
+            if (!uploadError) {
+                const { data: publicUrlData } = supabaseClient.storage
+                    .from(bucket)
+                    .getPublicUrl(rutaArchivo);
+                if (publicUrlData?.publicUrl) {
+                    return publicUrlData.publicUrl;
+                }
+            }
+            ultimoError = uploadError;
+        }
+
+        throw new Error(ultimoError?.message || "No se pudo subir la foto de perfil.");
     }
 
     // =========================================================================
@@ -202,6 +308,15 @@ document.addEventListener("DOMContentLoaded", async () => {
             url.searchParams.delete("barberia");
             window.history.replaceState({}, "", url.toString());
         }
+    }
+
+    function resolverIdBarberiaDesdeParam(refBarberia) {
+        if (!refBarberia) return null;
+        if (barberiasMap[refBarberia]) return refBarberia;
+        const encontrada = Object.values(barberiasMap).find(
+            (b) => b.slug && b.slug.toLowerCase() === refBarberia.toLowerCase()
+        );
+        return encontrada ? encontrada.id : null;
     }
 
     async function unirClienteSiVienePorQr(barberiaId, fidPorBarberia) {
@@ -291,7 +406,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const resConMeta = await supabaseClient
             .from("barberias")
-            .select("id, nombre, slug, meta_cortes, dueno_id")
+            .select("id, nombre, slug, meta_cortes, dueno_id, logo_url")
             .order("nombre", { ascending: true });
 
         if (!resConMeta.error && Array.isArray(resConMeta.data)) {
@@ -299,9 +414,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         } else {
             const resBase = await supabaseClient
                 .from("barberias")
-                .select("id, nombre, slug, dueno_id")
+                .select("id, nombre, slug, dueno_id, logo_url")
                 .order("nombre", { ascending: true });
-            listaBarberias = resBase.data || [];
+            if (!resBase.error && Array.isArray(resBase.data)) {
+                listaBarberias = resBase.data;
+            } else {
+                const resMinima = await supabaseClient
+                    .from("barberias")
+                    .select("id, nombre, slug, dueno_id")
+                    .order("nombre", { ascending: true });
+                listaBarberias = resMinima.data || [];
+            }
         }
 
         if (listaBarberias.length === 0) {
@@ -333,6 +456,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 id: b.id,
                 nombre: b.nombre,
                 slug: b.slug,
+                logoUrl: (b.logo_url || "").trim(),
                 esPropia: Boolean(b.dueno_id && b.dueno_id === userId),
                 meta: Number(b.meta_cortes) > 0 ? Number(b.meta_cortes) : 10,
                 cortes: fid ? Number(fid.cortes) : 0,
@@ -342,7 +466,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             };
         }
 
-        const idQr = obtenerBarberiaQrPendiente();
+        const refQr = obtenerBarberiaQrPendiente();
+        const idQr = resolverIdBarberiaDesdeParam(refQr);
         const seUnioPorQr = idQr ? await unirClienteSiVienePorQr(idQr, fidPorBarberia) : false;
 
         renderizarHistorialInicial();
@@ -399,16 +524,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         if (listaBarberiasEl) {
-            listaBarberiasEl.innerHTML = entries.map(([id, shop]) => `
-                <div class="update" data-barberia-id="${id}">
-                    <div class="profile-photo">
-                        <img src="./img/userLogin/user.svg" alt="">
+            listaBarberiasEl.innerHTML = entries.map(([id, shop]) => {
+                const logoSrc = shop.logoUrl || "./img/userLogin/user.svg";
+                const logoClase = shop.logoUrl ? "barberia-logo-img" : "";
+                return `
+                    <div class="update" data-barberia-id="${id}">
+                        <div class="profile-photo">
+                            <img src="${logoSrc}" alt="${shop.nombre}" class="${logoClase}">
+                        </div>
+                        <div class="message">
+                            <p><b>${shop.nombre}</b> — ${shop.cortes}/${shop.meta}</p>
+                        </div>
                     </div>
-                    <div class="message">
-                        <p><b>${shop.nombre}</b> — ${shop.cortes}/${shop.meta}</p>
-                    </div>
-                </div>
-            `).join("");
+                `;
+            }).join("");
         }
     }
 
@@ -434,6 +563,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         if (tituloBarberiaEl) tituloBarberiaEl.textContent = shop.nombre;
+
+        const logoBarberiaActivaEl = document.getElementById("cliente-logo-barberia");
+        if (logoBarberiaActivaEl) {
+            if (shop.logoUrl) {
+                logoBarberiaActivaEl.src = shop.logoUrl;
+                logoBarberiaActivaEl.alt = `Logo de ${shop.nombre}`;
+                logoBarberiaActivaEl.classList.add("barberia-logo-img");
+            } else {
+                logoBarberiaActivaEl.src = "./img/userLogin/user.svg";
+                logoBarberiaActivaEl.alt = "";
+                logoBarberiaActivaEl.classList.remove("barberia-logo-img");
+            }
+            quitarSkeleton(logoBarberiaActivaEl);
+        }
 
         const porcentaje = Math.min(100, Math.round((shop.cortes / shop.meta) * 100));
         const restantes = Math.max(0, shop.meta - shop.cortes);
@@ -498,6 +641,43 @@ document.addEventListener("DOMContentLoaded", async () => {
     // =========================================================================
     // 6. EVENTOS DE FORMULARIOS Y SELECTORES
     // =========================================================================
+    inputAvatarUsuario?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+            Swal.fire({
+                ...swalBase,
+                title: "Formato no válido",
+                text: "Subí una imagen en formato PNG, JPG o WEBP.",
+                icon: "warning"
+            });
+            inputAvatarUsuario.value = "";
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            Swal.fire({
+                ...swalBase,
+                title: "Imagen muy pesada",
+                text: "La foto de perfil no puede superar los 2 MB.",
+                icon: "warning"
+            });
+            inputAvatarUsuario.value = "";
+            return;
+        }
+
+        if (urlPreviewAvatarTemporal) {
+            URL.revokeObjectURL(urlPreviewAvatarTemporal);
+        }
+
+        archivoAvatarSeleccionado = file;
+        urlPreviewAvatarTemporal = URL.createObjectURL(file);
+        if (previewAvatarUsuario) {
+            previewAvatarUsuario.src = urlPreviewAvatarTemporal;
+        }
+    });
+
     inputTelefonoUsuario?.addEventListener("input", () => {
         inputTelefonoUsuario.value = inputTelefonoUsuario.value.replace(/\D/g, "").slice(0, 15);
     });
@@ -505,39 +685,110 @@ document.addEventListener("DOMContentLoaded", async () => {
     formConfigUsuario?.addEventListener("submit", async (e) => {
         e.preventDefault();
 
-        const nombreLimpio = (inputNombreUsuario?.value || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
-        const telefonoLimpio = (inputTelefonoUsuario?.value || "").replace(/\D/g, "").trim();
+        const rawNombre = (inputNombreUsuario?.value || "").trim();
+        const nombreLimpio = rawNombre
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]/g, "");
+        const telefonoLimpio = (inputTelefonoUsuario?.value || "")
+            .replace(/\D/g, "")
+            .trim();
 
-        if (!nombreLimpio) {
-            Swal.fire({ ...swalBase, title: "Usuario requerido", text: "Ingresá un nombre de usuario válido.", icon: "warning" });
+        if (rawNombre !== "" && nombreLimpio.length < 2) {
+            await Swal.fire({
+                ...swalBase,
+                title: "Nombre inválido",
+                text: "Ingresá un nombre o usuario válido (mínimo 2 caracteres).",
+                icon: "warning"
+            });
             return;
         }
 
-        if (!/^\d{5,15}$/.test(telefonoLimpio)) {
-            Swal.fire({ ...swalBase, title: "Teléfono inválido", text: "Ingresá un número válido (solo dígitos).", icon: "warning" });
+        if (telefonoLimpio !== "" && !/^\d{5,15}$/.test(telefonoLimpio)) {
+            await Swal.fire({
+                ...swalBase,
+                title: "Teléfono inválido",
+                text: "Ingresá un número válido (entre 5 y 15 dígitos).",
+                icon: "warning"
+            });
             return;
         }
 
-        const { error: updateError } = await supabaseClient
-            .from("perfiles")
-            .update({ usuario: nombreLimpio, numero: telefonoLimpio })
-            .eq("id", userId);
+        const nombreFinal = nombreLimpio !== "" ? nombreLimpio : (perfil?.usuario || "");
+        const telefonoFinal = telefonoLimpio !== "" ? telefonoLimpio : (perfil?.numero || "");
 
-        if (updateError) {
-            Swal.fire({ ...swalBase, title: "No se pudo guardar", text: updateError.message, icon: "error" });
+        const cambioNombre = nombreFinal !== (perfil?.usuario || "");
+        const cambioTelefono = telefonoFinal !== (perfil?.numero || "");
+        const cambioAvatar = Boolean(archivoAvatarSeleccionado);
+
+        if (!cambioNombre && !cambioTelefono && !cambioAvatar) {
+            await Swal.fire({
+                ...swalBase,
+                title: "Sin cambios",
+                text: "Modificá tu nombre, teléfono o foto de perfil antes de confirmar.",
+                icon: "info"
+            });
             return;
         }
 
-        perfil.usuario = nombreLimpio;
-        perfil.numero = telefonoLimpio;
-        aplicarDatosClienteEnUI();
-
-        Swal.fire({
+        const confirmacion = await Swal.fire({
             ...swalBase,
-            title: "Configuración guardada",
-            text: "Tus datos se actualizaron correctamente.",
-            icon: "success"
+            title: "¿Confirmar cambios?",
+            text: "Se actualizarán tus datos en la base de datos.",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "Confirmar",
+            cancelButtonText: "Cancelar"
         });
+
+        if (!confirmacion.isConfirmed) return;
+
+        if (btnGuardarConfigUsuario) btnGuardarConfigUsuario.disabled = true;
+
+        try {
+            let avatarUrlFinal = perfil?.avatar_url || "";
+
+            if (cambioAvatar) {
+                avatarUrlFinal = await subirAvatarUsuario(archivoAvatarSeleccionado);
+            }
+
+            const payloadPerfil = {};
+            if (cambioNombre) payloadPerfil.usuario = nombreFinal;
+            if (cambioTelefono) payloadPerfil.numero = telefonoFinal;
+            if (cambioAvatar) payloadPerfil.avatar_url = avatarUrlFinal;
+
+            const filaGuardada = await guardarPerfilEnBaseDeDatos(userId, payloadPerfil);
+
+            perfil.usuario = filaGuardada.usuario ?? nombreFinal;
+            perfil.numero = filaGuardada.numero ?? telefonoFinal;
+            if (cambioAvatar) {
+                perfil.avatar_url = filaGuardada.avatar_url ?? avatarUrlFinal;
+            }
+            archivoAvatarSeleccionado = null;
+
+            if (urlPreviewAvatarTemporal) {
+                URL.revokeObjectURL(urlPreviewAvatarTemporal);
+                urlPreviewAvatarTemporal = null;
+            }
+
+            aplicarDatosClienteEnUI();
+
+            await Swal.fire({
+                ...swalBase,
+                title: "Cambios confirmados",
+                text: "Tus datos se actualizaron en la base de datos.",
+                icon: "success"
+            });
+        } catch (err) {
+            console.error("Error guardando perfil:", err);
+            await Swal.fire({
+                ...swalBase,
+                title: "No se pudo guardar",
+                text: err.message || "Ocurrió un error al actualizar el perfil.",
+                icon: "error"
+            });
+        } finally {
+            if (btnGuardarConfigUsuario) btnGuardarConfigUsuario.disabled = false;
+        }
     });
 
     selectBarberiaActiva?.addEventListener("change", (e) => {
