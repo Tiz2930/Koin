@@ -1,8 +1,9 @@
 document.addEventListener("DOMContentLoaded", async () => {
     const swalBase = {
-        background: "#111315",
-        color: "#f8fafc",
-        confirmButtonColor: "#C5F36A"
+        background: "#121214",
+        color: "#F8F6EF",
+        confirmButtonColor: "#E5B84B",
+        cancelButtonColor: "#2C2A24"
     };
 
     // =========================================================================
@@ -78,9 +79,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         ];
 
         const htmlFilas = filas.map(([k, v]) => `
-            <div style="display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.08); text-align:left;">
-                <span style="color:#94a3b8; font-size:0.9rem;">${escapeHtml(k)}</span>
-                <strong style="color:#f8fafc; font-size:0.9rem; word-break:break-word; text-align:right;">${escapeHtml(v)}</strong>
+            <div style="display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid #2C2A24; text-align:left;">
+                <span style="color:#B6B1A5; font-size:0.9rem;">${escapeHtml(k)}</span>
+                <strong style="color:#F8F6EF; font-size:0.9rem; word-break:break-word; text-align:right;">${escapeHtml(v)}</strong>
             </div>
         `).join("");
 
@@ -131,8 +132,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             text: "Se cerrará tu sesión actual.",
             icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
+            confirmButtonColor: "#E5B84B",
+            cancelButtonColor: "#2C2A24",
             confirmButtonText: "Sí, cerrar sesión",
             cancelButtonText: "Cancelar"
         }).then(async (result) => {

@@ -1,8 +1,9 @@
 document.addEventListener("DOMContentLoaded", async () => {
     const swalBase = {
-        background: "#111315",
-        color: "#f8fafc",
-        confirmButtonColor: "#C5F36A"
+        background: "#121214",
+        color: "#F8F6EF",
+        confirmButtonColor: "#E5B84B",
+        cancelButtonColor: "#2C2A24"
     };
 
     function quitarSkeleton(el) {
@@ -24,8 +25,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             text: "Se cerrará tu sesión actual.",
             icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
+            confirmButtonColor: "#E5B84B",
+            cancelButtonColor: "#2C2A24",
             confirmButtonText: "Sí, cerrar sesión",
             cancelButtonText: "Cancelar"
         }).then(async (result) => {
@@ -82,8 +83,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             text: enlaceCliente,
             width: 176,
             height: 176,
-            colorDark: "#111315",
-            colorLight: "#ffffff",
+            colorDark: "#000000",
+            colorLight: "#F8F6EF",
             correctLevel: QRCode.CorrectLevel.M
         });
     }
