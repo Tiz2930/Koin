@@ -40,6 +40,58 @@ document.addEventListener("DOMContentLoaded", async () => {
         return `${d}-${m}-${y}`;
     }
 
+    function formatearFechaHora(fechaIso) {
+        if (!fechaIso) return "Sin registro";
+        const dObj = new Date(fechaIso);
+        if (Number.isNaN(dObj.getTime())) return String(fechaIso);
+        return dObj.toLocaleString("es-AR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    }
+
+    function escapeHtml(texto) {
+        return String(texto ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function abrirModalDetalleBarbero(detalle) {
+        const filas = [
+            ["Operación", detalle.actividad || "-"],
+            ["Cliente", detalle.cliente || "-"],
+            ["Teléfono", detalle.telefono || "No registrado"],
+            ["Barbería", detalle.barberia || "-"],
+            ["Estado", detalle.estado || "-"],
+            ["Fecha", detalle.fechaTexto || "-"],
+            ["Cortes actuales", detalle.cortesTexto || "-"],
+            ["Total acumulados", detalle.totalCortes ?? "-"],
+            ["Canjes realizados", detalle.canjes ?? "-"],
+            ["Código de canje", detalle.codigo || "No aplica"],
+            ["Cliente ID", detalle.clienteId || "-"]
+        ];
+
+        const htmlFilas = filas.map(([k, v]) => `
+            <div style="display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.08); text-align:left;">
+                <span style="color:#94a3b8; font-size:0.9rem;">${escapeHtml(k)}</span>
+                <strong style="color:#f8fafc; font-size:0.9rem; word-break:break-word; text-align:right;">${escapeHtml(v)}</strong>
+            </div>
+        `).join("");
+
+        Swal.fire({
+            ...swalBase,
+            title: "Detalle de la operación",
+            html: `<div style="margin-top:8px;">${htmlFilas}</div>`,
+            confirmButtonText: "Cerrar"
+        });
+    }
+
     function generarSlugBase(texto) {
         return (texto || "")
             .normalize("NFD")
@@ -112,6 +164,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const canjeosTbody = document.querySelector(".canjeos tbody");
     const updatesContainer = document.querySelector(".recent-updates .updates");
     const totalClientesEl = document.querySelector(".insights .clientes .left h1");
+    const btnValidarCanjeCliente = document.getElementById("btn-validar-canje-cliente");
 
     const formConfigBarberia = document.getElementById("form-config-barberia");
     const inputLogoBarberia = document.getElementById("config-logo-input");
@@ -384,9 +437,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
 
         // =====================================================================
-        // 8. CLIENTES, CANJEOS Y ACTUALIZACIONES RECIENTES
+        // 8. CLIENTES, CANJEOS, VALIDACIÓN POR CÓDIGO Y DETALLES
         // =====================================================================
-        if ((canjeosTbody || updatesContainer || totalClientesEl) && barberia.id) {
+        async function refrescarClientesYCanjes() {
+            if (!barberia.id) return;
+
             const { data: fidelidadRows } = await supabaseClient
                 .from("fidelidad_clientes")
                 .select("cliente_id, cortes, total_cortes, canjes, ultimo_corte_en, actualizado_en")
@@ -423,24 +478,56 @@ document.addEventListener("DOMContentLoaded", async () => {
                 perfilesMap = new Map((perfilesClientes || []).map((p) => [p.id, p]));
             }
 
+            const { data: canjesPendRows } = await supabaseClient
+                .from("canjes_pendientes")
+                .select("cliente_id, codigo, estado, creado_en, resuelto_en")
+                .eq("barberia_id", barberia.id)
+                .order("creado_en", { ascending: false });
+
+            const canjePorCliente = new Map();
+            for (const c of (canjesPendRows || [])) {
+                if (!canjePorCliente.has(c.cliente_id)) {
+                    canjePorCliente.set(c.cliente_id, c);
+                }
+            }
+
             const metaRef = barberia.meta_cortes || 10;
 
             if (canjeosTbody) {
-                const listosOCanjeados = listaFidelidad.filter((r) => r.cortes >= metaRef || r.canjes > 0);
+                const listosOCanjeados = listaFidelidad.filter((r) => r.cortes >= metaRef || r.canjes > 0 || canjePorCliente.has(r.cliente_id));
                 if (listosOCanjeados.length === 0) {
-                    canjeosTbody.innerHTML = `<tr><td colspan="5">Todavía no hay canjeos en ${barberia.nombre}.</td></tr>`;
+                    canjeosTbody.innerHTML = `<tr><td colspan="5">Todavía no hay canjeos en ${escapeHtml(barberia.nombre)}.</td></tr>`;
                 } else {
                     canjeosTbody.innerHTML = listosOCanjeados.map((r) => {
                         const p = perfilesMap.get(r.cliente_id);
+                        const canjeInfo = canjePorCliente.get(r.cliente_id);
                         const nombreCliente = p?.usuario || "Cliente";
-                        const esListo = r.cortes >= metaRef;
+                        const esPendiente = canjeInfo?.estado === "pendiente" || r.cortes >= metaRef;
+                        const estadoTexto = esPendiente ? "Pendiente" : "Canjeado";
+                        const fechaRef = canjeInfo?.resuelto_en || canjeInfo?.creado_en || r.ultimo_corte_en || r.actualizado_en;
+
+                        const detalle = {
+                            actividad: canjeInfo?.codigo ? `Canje ${canjeInfo.codigo}` : `Corte gratis (${r.cortes}/${metaRef})`,
+                            cliente: nombreCliente,
+                            telefono: p?.numero || "No registrado",
+                            barberia: barberia.nombre,
+                            estado: estadoTexto,
+                            fechaTexto: formatearFechaHora(fechaRef),
+                            cortesTexto: `${r.cortes} / ${metaRef}`,
+                            totalCortes: r.total_cortes,
+                            canjes: r.canjes,
+                            codigo: canjeInfo?.codigo || "No aplica",
+                            clienteId: r.cliente_id
+                        };
+
+                        const payload = encodeURIComponent(JSON.stringify(detalle));
                         return `
-                            <tr>
-                                <td>Corte gratis (${r.cortes}/${metaRef})</td>
-                                <td>${nombreCliente}</td>
-                                <td>${formatearFecha(r.ultimo_corte_en || r.actualizado_en)}</td>
-                                <td class="${esListo ? "warning" : "primary"}">${esListo ? "Pendiente" : "Canjeado"}</td>
-                                <td class="primary">Detalles</td>
+                            <tr data-detalle="${payload}">
+                                <td>${escapeHtml(detalle.actividad)}</td>
+                                <td>${escapeHtml(nombreCliente)}</td>
+                                <td>${escapeHtml(formatearFecha(fechaRef))}</td>
+                                <td class="${esPendiente ? "warning" : "primary"}">${estadoTexto}</td>
+                                <td class="primary"><button type="button" class="btn-ver-detalle" style="background:none;border:none;color:inherit;font:inherit;cursor:pointer;padding:0;">Detalles</button></td>
                             </tr>
                         `;
                     }).join("");
@@ -449,7 +536,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             if (updatesContainer) {
                 if (listaFidelidad.length === 0) {
-                    updatesContainer.innerHTML = `<div class="update"><div class="message"><p>Aún no se unieron clientes a <b>${barberia.nombre}</b>.</p></div></div>`;
+                    updatesContainer.innerHTML = `<div class="update"><div class="message"><p>Aún no se unieron clientes a <b>${escapeHtml(barberia.nombre)}</b>.</p></div></div>`;
                 } else {
                     updatesContainer.innerHTML = listaFidelidad.slice(0, 6).map((r) => {
                         const p = perfilesMap.get(r.cliente_id);
@@ -458,14 +545,78 @@ document.addEventListener("DOMContentLoaded", async () => {
                         const avatarClase = p?.avatar_url ? "barberia-logo-img" : "";
                         return `
                             <div class="update">
-                                <div class="profile-photo"><img src="${avatarSrc}" alt="${nombreCliente}" class="${avatarClase}"></div>
-                                <div class="message"><p><b>${nombreCliente}</b> — ${r.cortes}/${metaRef} cortes</p></div>
+                                <div class="profile-photo"><img src="${avatarSrc}" alt="${escapeHtml(nombreCliente)}" class="${avatarClase}"></div>
+                                <div class="message"><p><b>${escapeHtml(nombreCliente)}</b> — ${r.cortes}/${metaRef} cortes</p></div>
                             </div>
                         `;
                     }).join("");
                 }
             }
         }
+
+        canjeosTbody?.addEventListener("click", (e) => {
+            const tr = e.target.closest("tr[data-detalle]");
+            if (!tr) return;
+            try {
+                const detalle = JSON.parse(decodeURIComponent(tr.dataset.detalle));
+                abrirModalDetalleBarbero(detalle);
+            } catch (err) {
+                console.error("Error leyendo detalle:", err);
+            }
+        });
+
+        if ((canjeosTbody || updatesContainer || totalClientesEl) && barberia.id) {
+            await refrescarClientesYCanjes();
+        }
+
+        btnValidarCanjeCliente?.addEventListener("click", async () => {
+            if (!barberia.id) return;
+
+            const { value: codigoIngresado, isConfirmed } = await Swal.fire({
+                ...swalBase,
+                title: "Canjear corte de cliente",
+                text: "Ingresá el código de canje que te muestra el cliente (ej. KJN-1234).",
+                input: "text",
+                inputPlaceholder: "KJN-0000",
+                showCancelButton: true,
+                confirmButtonText: "Confirmar canje",
+                cancelButtonText: "Cancelar",
+                inputValidator: (val) => {
+                    if (!val || !val.trim()) return "Ingresá un código válido.";
+                }
+            });
+
+            if (!isConfirmed || !codigoIngresado) return;
+
+            btnValidarCanjeCliente.disabled = true;
+            try {
+                const { data, error } = await supabaseClient.rpc("canjear_con_codigo_cliente", {
+                    p_barberia_id: barberia.id,
+                    p_codigo: codigoIngresado.trim()
+                });
+
+                if (error) throw new Error(error.message);
+                if (!data?.ok) throw new Error(data?.error || "No se pudo validar el canje.");
+
+                await refrescarClientesYCanjes();
+
+                await Swal.fire({
+                    ...swalBase,
+                    title: "¡Canje aprobado!",
+                    text: `Código ${data.codigo} validado. Los cortes del cliente quedaron en 0.`,
+                    icon: "success"
+                });
+            } catch (err) {
+                await Swal.fire({
+                    ...swalBase,
+                    title: "No se pudo canjear",
+                    text: err.message,
+                    icon: "error"
+                });
+            } finally {
+                btnValidarCanjeCliente.disabled = false;
+            }
+        });
 
         // =====================================================================
         // 9. CONFIGURACIÓN OPCIONAL DE BARBERÍA, BARBERO, LOGO Y SLUG/QR

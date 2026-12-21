@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const QR_STORAGE_KEY = "koin_qr_barberia";
 
     // =========================================================================
-    // 1. UTILIDADES UI Y SKELETONS
+    // 1. UTILIDADES UI, SKELETONS Y MODAL DE DETALLE
     // =========================================================================
     function quitarSkeleton(el) {
         if (!el) return;
@@ -22,6 +22,56 @@ document.addEventListener("DOMContentLoaded", async () => {
         const m = String(dObj.getMonth() + 1).padStart(2, "0");
         const y = dObj.getFullYear();
         return `${d}-${m}-${y}`;
+    }
+
+    function formatearFechaHora(fechaIso) {
+        if (!fechaIso) return "Sin registro";
+        const dObj = new Date(fechaIso);
+        if (Number.isNaN(dObj.getTime())) return String(fechaIso);
+        return dObj.toLocaleString("es-AR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    }
+
+    function escapeHtml(texto) {
+        return String(texto ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function abrirModalDetalleOperacion(detalle) {
+        const filas = [
+            ["Operación", detalle.actividad || "-"],
+            ["Barbería", detalle.barberia || "-"],
+            ["Estado", detalle.estado || "-"],
+            ["Fecha", detalle.fechaTexto || "-"],
+            ["Cortes actuales", detalle.cortesTexto || "-"],
+            ["Total acumulados", detalle.totalCortes ?? "-"],
+            ["Canjes realizados", detalle.canjes ?? "-"],
+            ["Código de canje", detalle.codigo || "No aplica"],
+            ["Referencia / ID", detalle.referencia || "-"]
+        ];
+
+        const htmlFilas = filas.map(([k, v]) => `
+            <div style="display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.08); text-align:left;">
+                <span style="color:#94a3b8; font-size:0.9rem;">${escapeHtml(k)}</span>
+                <strong style="color:#f8fafc; font-size:0.9rem; word-break:break-word; text-align:right;">${escapeHtml(v)}</strong>
+            </div>
+        `).join("");
+
+        Swal.fire({
+            ...swalBase,
+            title: "Detalle de la operación",
+            html: `<div style="margin-top:8px;">${htmlFilas}</div>`,
+            confirmButtonText: "Cerrar"
+        });
     }
 
     function sumadoHoy(shop) {
@@ -364,25 +414,44 @@ document.addEventListener("DOMContentLoaded", async () => {
             .filter((b) => b && b.id);
     }
 
-    function agregarFilaHistorial(actividad, barberiaNombre, fechaIso, estadoClase, estadoTexto) {
+    function crearFilaHistorialHtml(detalle) {
+        const payload = encodeURIComponent(JSON.stringify(detalle));
+        return `
+            <tr data-detalle="${payload}">
+                <td>${escapeHtml(detalle.actividad)}</td>
+                <td>${escapeHtml(detalle.barberia)}</td>
+                <td>${escapeHtml(formatearFecha(detalle.fechaIso))}</td>
+                <td class="${escapeHtml(detalle.estadoClase)}">${escapeHtml(detalle.estado)}</td>
+                <td class="primary"><button type="button" class="btn-ver-detalle" style="background:none;border:none;color:inherit;font:inherit;cursor:pointer;padding:0;">Ver</button></td>
+            </tr>
+        `;
+    }
+
+    function agregarFilaHistorial(actividad, barberiaNombre, fechaIso, estadoClase, estadoTexto, extra = {}) {
         if (!historialBody) return;
         const filaVacia = historialBody.querySelector("tr[data-empty]");
         if (filaVacia) filaVacia.remove();
 
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-            <td>${actividad}</td>
-            <td>${barberiaNombre}</td>
-            <td>${formatearFecha(fechaIso)}</td>
-            <td class="${estadoClase}">${estadoTexto}</td>
-            <td class="primary">Ver</td>
-        `;
-        historialBody.prepend(tr);
+        const detalle = {
+            actividad,
+            barberia: barberiaNombre,
+            fechaIso,
+            fechaTexto: formatearFechaHora(fechaIso),
+            estado: estadoTexto,
+            estadoClase,
+            cortesTexto: extra.cortesTexto || "-",
+            totalCortes: extra.totalCortes ?? "-",
+            canjes: extra.canjes ?? "-",
+            codigo: extra.codigo || "No aplica",
+            referencia: extra.referencia || "-"
+        };
+
+        historialBody.insertAdjacentHTML("afterbegin", crearFilaHistorialHtml(detalle));
     }
 
     function renderizarHistorialInicial() {
         if (!historialBody) return;
-        const registros = Object.values(barberiasMap).filter((b) => b.totalCortes > 0 || b.canjes > 0);
+        const registros = Object.values(barberiasMap).filter((b) => b.totalCortes > 0 || b.canjes > 0 || canjesPendientes[b.id]);
 
         if (registros.length === 0) {
             historialBody.innerHTML = `
@@ -393,16 +462,36 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
-        historialBody.innerHTML = registros.map((b) => `
-            <tr>
-                <td>Corte #${b.cortes} (Total: ${b.totalCortes})</td>
-                <td>${b.nombre}</td>
-                <td>${formatearFecha(b.ultimoCorteEn)}</td>
-                <td class="primary">${b.cortes >= b.meta ? "Listo" : "Sumado"}</td>
-                <td class="primary">Ver</td>
-            </tr>
-        `).join("");
+        historialBody.innerHTML = registros.map((b) => {
+            const pend = canjesPendientes[b.id];
+            const estadoTexto = pend ? "Pendiente" : (b.cortes >= b.meta ? "Listo" : "Sumado");
+            const estadoClase = pend ? "warning" : "primary";
+            return crearFilaHistorialHtml({
+                actividad: pend ? `Canje ${pend.codigo}` : `Corte #${b.cortes} (Total: ${b.totalCortes})`,
+                barberia: b.nombre,
+                fechaIso: b.ultimoCorteEn || new Date().toISOString(),
+                fechaTexto: formatearFechaHora(b.ultimoCorteEn),
+                estado: estadoTexto,
+                estadoClase,
+                cortesTexto: `${b.cortes} / ${b.meta}`,
+                totalCortes: b.totalCortes,
+                canjes: b.canjes,
+                codigo: pend?.codigo || "No aplica",
+                referencia: b.id
+            });
+        }).join("");
     }
+
+    historialBody?.addEventListener("click", (e) => {
+        const tr = e.target.closest("tr[data-detalle]");
+        if (!tr) return;
+        try {
+            const detalle = JSON.parse(decodeURIComponent(tr.dataset.detalle));
+            abrirModalDetalleOperacion(detalle);
+        } catch (err) {
+            console.error("Error leyendo detalle:", err);
+        }
+    });
 
     async function cargarBarberiasYFidelidad({ omitirQr = false } = {}) {
         const resultadoQr = omitirQr ? null : await procesarQrPendienteSiExiste();
@@ -450,6 +539,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ultimoCorteEn: fid?.ultimo_corte_en || null
             };
         }
+
+        for (const id of Object.keys(canjesPendientes)) {
+            const shop = barberiasMap[id];
+            if (!shop || shop.cortes < shop.meta) {
+                delete canjesPendientes[id];
+            }
+        }
+        guardarCanjesPendientes();
 
         renderizarHistorialInicial();
 
@@ -519,10 +616,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 return `
                     <div class="update" data-barberia-id="${id}">
                         <div class="profile-photo">
-                            <img src="${logoSrc}" alt="${shop.nombre}" class="${logoClase}">
+                            <img src="${logoSrc}" alt="${escapeHtml(shop.nombre)}" class="${logoClase}">
                         </div>
                         <div class="message">
-                            <p><b>${shop.nombre}</b> — ${shop.cortes}/${shop.meta}</p>
+                            <p><b>${escapeHtml(shop.nombre)}</b> — ${shop.cortes}/${shop.meta}</p>
                         </div>
                     </div>
                 `;
@@ -851,8 +948,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         refrescarSelectoresBarberias();
         actualizarPanelCliente();
 
-        const cortesActuales = Number(resultado?.cortes ?? barberiasMap[shop.id]?.cortes ?? shop.cortes + 1);
-        agregarFilaHistorial(`Corte #${cortesActuales}`, shop.nombre, new Date().toISOString(), "primary", "Sumado");
+        const shopActual = barberiasMap[shop.id];
+        const cortesActuales = Number(resultado?.cortes ?? shopActual?.cortes ?? shop.cortes + 1);
+        const fechaAhora = new Date().toISOString();
+
+        agregarFilaHistorial(`Corte #${cortesActuales}`, shop.nombre, fechaAhora, "primary", "Sumado", {
+            cortesTexto: `${cortesActuales} / ${shop.meta}`,
+            totalCortes: shopActual?.totalCortes ?? shop.totalCortes + 1,
+            canjes: shopActual?.canjes ?? shop.canjes,
+            referencia: shop.id
+        });
 
         Swal.fire({
             ...swalBase,
@@ -862,12 +967,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
 
-    btnSolicitarCanje?.addEventListener("click", () => {
+    btnSolicitarCanje?.addEventListener("click", async () => {
         const idCanje = selectBarberiaCanje?.value || barberiaActivaId;
         const shopCanje = barberiasMap[idCanje];
         if (!shopCanje || shopCanje.esPropia || shopCanje.cortes < shopCanje.meta) return;
 
-        Swal.fire({
+        const confirmacion = await Swal.fire({
             ...swalBase,
             title: `¿Canjear en ${shopCanje.nombre}?`,
             text: "Se generará un código para que el barbero valide y descuente tus puntos en esta barbería.",
@@ -875,21 +980,40 @@ document.addEventListener("DOMContentLoaded", async () => {
             showCancelButton: true,
             confirmButtonText: "Generar código",
             cancelButtonText: "Cancelar"
-        }).then((result) => {
-            if (result.isConfirmed) {
-                const codigo = `KJN-${Math.floor(1000 + Math.random() * 9000)}`;
-                canjesPendientes[idCanje] = { codigo, estado: "Pendiente" };
-                guardarCanjesPendientes();
-                actualizarPanelCliente();
-                agregarFilaHistorial(`Canje ${codigo}`, shopCanje.nombre, new Date().toISOString(), "warning", "Pendiente");
+        });
 
-                Swal.fire({
-                    ...swalBase,
-                    title: `Código ${codigo}`,
-                    text: `Mostralo en ${shopCanje.nombre} para que el barbero apruebe el canje.`,
-                    icon: "success"
-                });
-            }
+        if (!confirmacion.isConfirmed) return;
+
+        const { data, error } = await supabaseClient.rpc("solicitar_canje_cliente", {
+            p_barberia_id: idCanje
+        });
+
+        if (error || !data?.ok) {
+            await Swal.fire({
+                ...swalBase,
+                title: "No se pudo generar",
+                text: error?.message || data?.error || "Error al solicitar el canje.",
+                icon: "error"
+            });
+            return;
+        }
+
+        canjesPendientes[idCanje] = { codigo: data.codigo, estado: "Pendiente" };
+        guardarCanjesPendientes();
+        actualizarPanelCliente();
+        agregarFilaHistorial(`Canje ${data.codigo}`, shopCanje.nombre, new Date().toISOString(), "warning", "Pendiente", {
+            cortesTexto: `${shopCanje.cortes} / ${shopCanje.meta}`,
+            totalCortes: shopCanje.totalCortes,
+            canjes: shopCanje.canjes,
+            codigo: data.codigo,
+            referencia: shopCanje.id
+        });
+
+        await Swal.fire({
+            ...swalBase,
+            title: `Código ${data.codigo}`,
+            text: `Mostralo en ${shopCanje.nombre} para que el barbero apruebe el canje.`,
+            icon: "success"
         });
     });
 
