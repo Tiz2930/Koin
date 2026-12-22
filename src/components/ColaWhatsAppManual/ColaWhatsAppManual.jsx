@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
 import {
@@ -15,14 +15,36 @@ const SWAL_THEME = {
     cancelButtonColor: "#2C2A24",
 };
 
+function calcularDiasDesde(fechaIso) {
+    if (!fechaIso) return null;
+    const fecha = new Date(fechaIso);
+    if (Number.isNaN(fecha.getTime())) return null;
+
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+
+    const ref = new Date(fecha);
+    ref.setHours(0, 0, 0, 0);
+
+    return Math.max(0, Math.floor((hoy.getTime() - ref.getTime()) / 86400000));
+}
+
 export default function ColaWhatsAppManual({ barberia }) {
     const [clientes, setClientes] = useState([]);
     const [cargando, setCargando] = useState(false);
     const [errorMsg, setErrorMsg] = useState("");
-    const [mostrarTodos, setMostrarTodos] = useState(true);
+    const [mostrarTodos, setMostrarTodos] = useState(false);
+    const [diasFiltro, setDiasFiltro] = useState(
+        Number(barberia?.recordatorios_frecuencia_dias) || 14
+    );
 
-    const diasFrecuencia = Number(barberia?.recordatorios_frecuencia_dias) || 21;
     const tono = barberia?.recordatorios_tono || "cercano";
+
+    useEffect(() => {
+        if (barberia?.recordatorios_frecuencia_dias) {
+            setDiasFiltro(Number(barberia.recordatorios_frecuencia_dias));
+        }
+    }, [barberia?.recordatorios_frecuencia_dias]);
 
     useEffect(() => {
         if (!barberia?.id) return;
@@ -73,27 +95,20 @@ export default function ColaWhatsAppManual({ barberia }) {
                 perfilesMap[p.id] = p;
             }
 
-            const ahora = Date.now();
-            const limiteMs = diasFrecuencia * 24 * 60 * 60 * 1000;
-
             const lista = rows.map((row) => {
                 const perfil = perfilesMap[row.cliente_id];
                 const tel = normalizarTelefonoAr(perfil?.numero);
-                const refFecha = row.ultimo_recordatorio_en || row.ultimo_turno_en;
-                const refMs = refFecha ? new Date(refFecha).getTime() : 0;
-                const diasTranscurridos = refMs
-                    ? Math.floor((ahora - refMs) / 86400000)
-                    : diasFrecuencia;
+                const diasSinCorte = calcularDiasDesde(row.ultimo_turno_en);
+                const diasDesdeRecordatorio = calcularDiasDesde(row.ultimo_recordatorio_en);
                 const acepta = row.acepta_recordatorios !== false;
-                const cumpleFrecuencia = !refMs || ahora - refMs >= limiteMs;
 
                 return {
                     cliente_id: row.cliente_id,
                     usuario: perfil?.usuario || "Cliente",
                     telefono: tel,
-                    diasTranscurridos,
+                    diasSinCorte,
+                    diasDesdeRecordatorio,
                     acepta,
-                    cumple: acepta && tel.length >= 10 && cumpleFrecuencia,
                 };
             });
 
@@ -105,9 +120,29 @@ export default function ColaWhatsAppManual({ barberia }) {
         return () => {
             cancelado = true;
         };
-    }, [barberia?.id, diasFrecuencia]);
+    }, [barberia?.id]);
 
-    const visibles = mostrarTodos ? clientes : clientes.filter((c) => c.cumple);
+    const clientesConEstado = useMemo(() => {
+        const minDias = Math.max(1, Number(diasFiltro) || 14);
+
+        return clientes.map((c) => {
+            const tieneCorteReal = c.diasSinCorte !== null;
+            const cumpleDiasCorte = tieneCorteReal && c.diasSinCorte >= minDias;
+            const sinRecordatorioReciente =
+                c.diasDesdeRecordatorio === null || c.diasDesdeRecordatorio >= minDias;
+
+            return {
+                ...c,
+                cumple: c.acepta && c.telefono.length >= 10 && cumpleDiasCorte && sinRecordatorioReciente,
+            };
+        });
+    }, [clientes, diasFiltro]);
+
+    const visibles = mostrarTodos
+        ? clientesConEstado
+        : clientesConEstado.filter((c) => c.cumple);
+
+    const cantidadPendientes = clientesConEstado.filter((c) => c.cumple).length;
 
     async function copiarTexto(texto) {
         await navigator.clipboard.writeText(texto);
@@ -149,7 +184,7 @@ export default function ColaWhatsAppManual({ barberia }) {
         setClientes((prev) =>
             prev.map((item) =>
                 item.cliente_id === cand.cliente_id
-                    ? { ...item, diasTranscurridos: 0, cumple: false }
+                    ? { ...item, diasDesdeRecordatorio: 0 }
                     : item
             )
         );
@@ -169,19 +204,37 @@ export default function ColaWhatsAppManual({ barberia }) {
                     </span>
                     <h3 className="koin-ia-title">Enviar por WhatsApp (1 clic)</h3>
                     <p className="koin-ia-subtitle">
-                        Abre el chat con el texto ya escrito para clientes con {diasFrecuencia}+ días sin corte.
+                        Mostrando clientes con <strong>{diasFiltro}+ días</strong> desde su último corte.
                     </p>
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <span className="koin-ia-plan is-avanzado">{visibles.length} listos</span>
+                    <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+                        Días:
+                        <input
+                            type="number"
+                            min="1"
+                            max="365"
+                            value={diasFiltro}
+                            onChange={(e) => setDiasFiltro(Math.max(1, Number(e.target.value) || 1))}
+                            style={{
+                                width: 64,
+                                padding: "5px 8px",
+                                borderRadius: 6,
+                                border: "1px solid rgba(212, 175, 55, 0.35)",
+                                background: "#18181b",
+                                color: "#F8F6EF",
+                            }}
+                        />
+                    </label>
+                    <span className="koin-ia-plan is-avanzado">{cantidadPendientes} listos</span>
                     <button
                         type="button"
                         className="koin-ia-btn"
                         style={{ background: "#2C2A24", color: "#F8F6EF", padding: "6px 12px", fontSize: 12 }}
                         onClick={() => setMostrarTodos((prev) => !prev)}
                     >
-                        {mostrarTodos ? "Solo pendientes" : `Ver todos (${clientes.length})`}
+                        {mostrarTodos ? "Solo filtrados" : `Ver todos (${clientes.length})`}
                     </button>
                 </div>
             </div>
@@ -194,15 +247,16 @@ export default function ColaWhatsAppManual({ barberia }) {
                 <p className="koin-ia-muted">Buscando clientes...</p>
             ) : visibles.length === 0 ? (
                 <p className="koin-ia-muted">
-                    No hay clientes con este filtro. Tocá <strong>Ver todos</strong>.
+                    No hay clientes con {diasFiltro}+ días sin corte. Bajá el número de días o tocá <strong>Ver todos</strong>.
                 </p>
             ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {visibles.map((cand) => {
+                        const diasMensaje = cand.diasSinCorte ?? diasFiltro;
                         const mensaje = armarMensajeRecordatorio({
                             nombreBarberia: barberia.nombre || "tu barbería",
                             nombreCliente: cand.usuario,
-                            diasSinTurno: cand.diasTranscurridos,
+                            diasSinTurno: diasMensaje,
                             tono,
                         });
                         const href = construirUrlWhatsApp(cand.telefono, mensaje);
@@ -225,7 +279,10 @@ export default function ColaWhatsAppManual({ barberia }) {
                                 <div>
                                     <strong>{cand.usuario}</strong>
                                     <div className="koin-ia-muted">
-                                        {cand.telefono ? `+${cand.telefono}` : "Sin teléfono"} · {cand.diasTranscurridos} días
+                                        {cand.telefono ? `+${cand.telefono}` : "Sin teléfono"} ·{" "}
+                                        {cand.diasSinCorte !== null
+                                            ? `Último corte: hace ${cand.diasSinCorte} días`
+                                            : "Sin cortes registrados"}
                                     </div>
                                 </div>
 
