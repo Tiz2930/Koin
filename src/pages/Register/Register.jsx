@@ -32,6 +32,49 @@ function mostrarAlerta(titulo, texto, icon = "error") {
     });
 }
 
+function normalizarTelefonoAr(valor) {
+    let digitos = String(valor || "").replace(/\D/g, "");
+    if (digitos.startsWith("00")) digitos = digitos.slice(2);
+    if (digitos.startsWith("549") && digitos.length >= 12) {
+        digitos = digitos.slice(3);
+    } else if (digitos.startsWith("54") && digitos.length >= 12) {
+        digitos = digitos.slice(2);
+    }
+    if (digitos.startsWith("0")) digitos = digitos.slice(1);
+    return digitos.slice(0, 11);
+}
+
+function validarTelefonoReal(digitos) {
+    if (!/^\d{10,11}$/.test(digitos)) {
+        return "Ingresá un celular válido con código de área (10 dígitos, ej: 2284551234).";
+    }
+    if (/^(\d)\1+$/.test(digitos)) {
+        return "El número de teléfono no parece real.";
+    }
+    if (digitos.startsWith("0") || digitos.startsWith("15")) {
+        return "Escribí el celular sin 0 ni 15 (ej: 2284551234).";
+    }
+    const secuenciasInvalidas = ["1234567890", "0123456789", "9876543210"];
+    if (secuenciasInvalidas.some((seq) => digitos.includes(seq))) {
+        return "El número de teléfono no parece real.";
+    }
+    return null;
+}
+
+function traducirErrorDuplicado(err) {
+    const msg = `${err?.message || ""} ${err?.details || ""}`.toLowerCase();
+    if (err?.code === "23505" || msg.includes("duplicate key") || msg.includes("unique")) {
+        if (msg.includes("numero") || msg.includes("telefono")) {
+            return "Ese número de teléfono ya está registrado en otra cuenta.";
+        }
+        if (msg.includes("usuario")) {
+            return "Ese nombre de usuario ya está en uso.";
+        }
+        return "Ya existe un perfil con ese usuario o número de teléfono.";
+    }
+    return null;
+}
+
 export default function Register() {
     useDocumentTitle("Crear cuenta - Koin");
 
@@ -49,7 +92,7 @@ export default function Register() {
     }, []);
 
     const handleTelefonoChange = (e) => {
-        setTelefono(e.target.value.replace(/\D/g, ""));
+        setTelefono(normalizarTelefonoAr(e.target.value));
     };
 
     const handleSubmit = async (e) => {
@@ -59,7 +102,7 @@ export default function Register() {
             .trim()
             .toLowerCase()
             .replace(/[^a-z0-9._-]/g, "");
-        const telefonoLimpio = telefono.replace(/\D/g, "");
+        const telefonoLimpio = normalizarTelefonoAr(telefono);
 
         if (!usuarioLimpio || !telefonoLimpio || !password) {
             await mostrarAlerta(
@@ -67,6 +110,12 @@ export default function Register() {
                 "Completá usuario, número y contraseña.",
                 "warning"
             );
+            return;
+        }
+
+        const errorTel = validarTelefonoReal(telefonoLimpio);
+        if (errorTel) {
+            await mostrarAlerta("Teléfono inválido", errorTel, "warning");
             return;
         }
 
@@ -105,7 +154,12 @@ export default function Register() {
             });
 
             if (signUpError) {
-                await mostrarAlerta("No se pudo registrar", signUpError.message, "error");
+                const msgDup = traducirErrorDuplicado(signUpError);
+                await mostrarAlerta(
+                    "No se pudo registrar",
+                    msgDup || signUpError.message,
+                    "error"
+                );
                 return;
             }
 
@@ -149,9 +203,10 @@ export default function Register() {
             );
 
             if (perfilError) {
+                const msgDup = traducirErrorDuplicado(perfilError);
                 await mostrarAlerta(
                     "Perfil incompleto",
-                    "Cuenta creada, pero falló al guardar el perfil: " + perfilError.message,
+                    msgDup || "Cuenta creada, pero falló al guardar el perfil: " + perfilError.message,
                     "error"
                 );
                 return;
@@ -229,7 +284,8 @@ export default function Register() {
                             type="tel"
                             name="telefono"
                             inputMode="numeric"
-                            placeholder="Numero de telefono"
+                            maxLength={11}
+                            placeholder="Celular sin 0 ni 15 (ej: 2284551234)"
                             value={telefono}
                             onChange={handleTelefonoChange}
                             autoComplete="tel"

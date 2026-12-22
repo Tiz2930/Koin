@@ -4,12 +4,12 @@ import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
 import {
     confirmarYEliminarBarberia,
-    confirmarYEliminarCliente,
     confirmarYEliminarCuenta,
 } from "../../lib/cuentaAcciones";
 import logoKoin from "../../assets/dashboard/logo.png";
 import closeIcon from "../../assets/dashboard/close.svg";
 import dashboardIcon from "../../assets/dashboard/dashboard.svg";
+import personasIcon from "../../assets/dashboard/personas.svg";
 import pinIcon from "../../assets/dashboard/pin.svg";
 import qrIcon from "../../assets/dashboard/qr.svg";
 import settingsIcon from "../../assets/dashboard/settings.svg";
@@ -31,6 +31,7 @@ const SWAL_BASE = {
 const FORMATOS_PERMITIDOS = ["image/png", "image/jpeg", "image/webp"];
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const PRESETS_VENCIMIENTO = new Set(["", "30", "60", "90", "180"]);
+const PRESETS_RECORDATORIO = new Set(["14", "21", "30", "45"]);
 
 export default function ConfiguracionBarberia() {
     useDocumentTitle("Configuración de barbería - Koin");
@@ -42,11 +43,9 @@ export default function ConfiguracionBarberia() {
     const [guardando, setGuardando] = useState(false);
     const [eliminandoBarberia, setEliminandoBarberia] = useState(false);
     const [eliminandoCuenta, setEliminandoCuenta] = useState(false);
-    const [eliminandoClienteId, setEliminandoClienteId] = useState(null);
 
     const [userId, setUserId] = useState(null);
     const [barberia, setBarberia] = useState(null);
-    const [clientes, setClientes] = useState([]);
     const [nombreBarberoInicial, setNombreBarberoInicial] = useState("");
 
     const [nombreBarberia, setNombreBarberia] = useState("");
@@ -54,109 +53,34 @@ export default function ConfiguracionBarberia() {
     const [metaCortes, setMetaCortes] = useState("10");
     const [vencimientoPreset, setVencimientoPreset] = useState("");
     const [vencimientoPersonalizado, setVencimientoPersonalizado] = useState("45");
+    const [recordatorioPreset, setRecordatorioPreset] = useState("21");
+    const [recordatorioPersonalizado, setRecordatorioPersonalizado] = useState("21");
     const [archivoLogo, setArchivoLogo] = useState(null);
     const [previewLogo, setPreviewLogo] = useState(defaultBarberLogo);
 
-    const ocupado =
-        guardando ||
-        eliminandoBarberia ||
-        eliminandoCuenta ||
-        Boolean(eliminandoClienteId);
+    const ocupado = guardando || eliminandoBarberia || eliminandoCuenta;
 
-    const cargarClientesBarberia = useCallback(async (barberiaId) => {
-        if (!barberiaId) {
-            setClientes([]);
-            return;
-        }
+    const cargarDatos = useCallback(async () => {
+        try {
+            const {
+                data: { session },
+            } = await supabase.auth.getSession();
 
-        const { data: rpcRows, error: rpcError } = await supabase.rpc(
-            "listar_clientes_mi_barberia",
-            { p_barberia_id: barberiaId }
-        );
+            if (!session?.user) {
+                navigate("/", { replace: true });
+                return;
+            }
 
-        if (!rpcError && Array.isArray(rpcRows)) {
-            setClientes(
-                rpcRows.map((r) => ({
-                    cliente_id: r.cliente_id,
-                    usuario: (r.usuario || "Cliente").trim(),
-                    numero: (r.numero || "").trim(),
-                    cortes: Number(r.cortes ?? 0),
-                    total_cortes: Number(r.total_cortes ?? 0),
-                    canjes: Number(r.canjes ?? 0),
-                }))
-            );
-            return;
-        }
+            const uid = session.user.id;
+            setUserId(uid);
 
-        const [{ data: vinculos }, { data: fidRows }] = await Promise.all([
-            supabase
-                .from("cliente_barberias")
-                .select("cliente_id, creado_en")
-                .eq("barberia_id", barberiaId)
-                .order("creado_en", { ascending: false }),
-            supabase
-                .from("fidelidad_clientes")
-                .select("cliente_id, cortes, total_cortes, canjes")
-                .eq("barberia_id", barberiaId),
-        ]);
-
-        const fidMap = new Map((fidRows || []).map((f) => [f.cliente_id, f]));
-        const ids = [
-            ...new Set([
-                ...(vinculos || []).map((v) => v.cliente_id).filter(Boolean),
-                ...(fidRows || []).map((f) => f.cliente_id).filter(Boolean),
-            ]),
-        ];
-
-        if (ids.length === 0) {
-            setClientes([]);
-            return;
-        }
-
-        const { data: perfilesRows } = await supabase
-            .from("perfiles")
-            .select("id, usuario, numero")
-            .in("id", ids);
-
-        const perfilMap = new Map((perfilesRows || []).map((p) => [p.id, p]));
-
-        setClientes(
-            ids.map((clienteId) => {
-                const p = perfilMap.get(clienteId);
-                const f = fidMap.get(clienteId);
-                return {
-                    cliente_id: clienteId,
-                    usuario: (p?.usuario || `Cliente (${clienteId.slice(0, 6)})`).trim(),
-                    numero: (p?.numero || "").trim(),
-                    cortes: Number(f?.cortes ?? 0),
-                    total_cortes: Number(f?.total_cortes ?? 0),
-                    canjes: Number(f?.canjes ?? 0),
-                };
-            })
-        );
-    }, []);
-
-    useEffect(() => {
-        let active = true;
-
-        async function cargarDatos() {
-            try {
-                const {
-                    data: { session },
-                } = await supabase.auth.getSession();
-
-                if (!session?.user) {
-                    navigate("/", { replace: true });
-                    return;
-                }
-
-                const uid = session.user.id;
-                if (active) setUserId(uid);
-
-                const [{ data: barRow }, { data: perfilRow }] = await Promise.all([
+            const [{ data: barRow, error: barErr }, { data: perfilRow }] =
+                await Promise.all([
                     supabase
                         .from("barberias")
-                        .select("id, nombre, meta_cortes, logo_url, vencimiento_cortes_dias")
+                        .select(
+                            "id, nombre, meta_cortes, logo_url, vencimiento_cortes_dias, recordatorios_frecuencia_dias"
+                        )
                         .eq("dueno_id", uid)
                         .maybeSingle(),
                     supabase
@@ -166,48 +90,67 @@ export default function ConfiguracionBarberia() {
                         .maybeSingle(),
                 ]);
 
-                if (!active) return;
-
-                const barActual = barRow || null;
-                const barbNombre = (perfilRow?.usuario || "").trim();
-                const metaNum = Number(barActual?.meta_cortes);
-                const metaValida =
-                    Number.isInteger(metaNum) && metaNum >= 1 && metaNum <= 50
-                        ? metaNum
-                        : 10;
-
-                const vencRaw = barActual?.vencimiento_cortes_dias;
-                if (vencRaw == null) {
-                    setVencimientoPreset("");
-                } else {
-                    const strVenc = String(vencRaw);
-                    if (PRESETS_VENCIMIENTO.has(strVenc)) {
-                        setVencimientoPreset(strVenc);
-                    } else {
-                        setVencimientoPreset("custom");
-                        setVencimientoPersonalizado(strVenc);
-                    }
-                }
-
-                setBarberia(barActual);
-                setNombreBarberoInicial(barbNombre);
-                setNombreBarberia(barActual?.nombre || "");
-                setNombreBarbero(barbNombre);
-                setMetaCortes(String(metaValida));
-                setPreviewLogo(barActual?.logo_url || defaultBarberLogo);
-
-                if (barActual?.id) {
-                    await supabase.rpc("limpiar_cortes_vencidos", {
-                        p_barberia_id: barActual.id,
-                    });
-                    await cargarClientesBarberia(barActual.id);
-                } else {
-                    setClientes([]);
-                }
-            } finally {
-                if (active) setLoading(false);
+            let barActual = barRow || null;
+            if (barErr && !barActual) {
+                const { data: barFallback } = await supabase
+                    .from("barberias")
+                    .select("id, nombre, meta_cortes, logo_url, vencimiento_cortes_dias")
+                    .eq("dueno_id", uid)
+                    .maybeSingle();
+                barActual = barFallback || null;
             }
+
+            const barbNombre = (perfilRow?.usuario || "").trim();
+            const metaNum = Number(barActual?.meta_cortes);
+            const metaValida =
+                Number.isInteger(metaNum) && metaNum >= 1 && metaNum <= 50
+                    ? metaNum
+                    : 10;
+
+            const vencRaw = barActual?.vencimiento_cortes_dias;
+            if (vencRaw == null) {
+                setVencimientoPreset("");
+            } else {
+                const strVenc = String(vencRaw);
+                if (PRESETS_VENCIMIENTO.has(strVenc)) {
+                    setVencimientoPreset(strVenc);
+                } else {
+                    setVencimientoPreset("custom");
+                    setVencimientoPersonalizado(strVenc);
+                }
+            }
+
+            const recRaw = Number(barActual?.recordatorios_frecuencia_dias);
+            const recValida =
+                Number.isInteger(recRaw) && recRaw >= 7 && recRaw <= 180 ? recRaw : 21;
+            const strRec = String(recValida);
+            if (PRESETS_RECORDATORIO.has(strRec)) {
+                setRecordatorioPreset(strRec);
+                setRecordatorioPersonalizado(strRec);
+            } else {
+                setRecordatorioPreset("custom");
+                setRecordatorioPersonalizado(strRec);
+            }
+
+            setBarberia(barActual);
+            setNombreBarberoInicial(barbNombre);
+            setNombreBarberia(barActual?.nombre || "");
+            setNombreBarbero(barbNombre);
+            setMetaCortes(String(metaValida));
+            setPreviewLogo(barActual?.logo_url || defaultBarberLogo);
+
+            if (barActual?.id && vencRaw != null) {
+                await supabase.rpc("limpiar_cortes_vencidos", {
+                    p_barberia_id: barActual.id,
+                });
+            }
+        } finally {
+            setLoading(false);
         }
+    }, [navigate]);
+
+    useEffect(() => {
+        let active = true;
 
         cargarDatos();
 
@@ -224,7 +167,7 @@ export default function ConfiguracionBarberia() {
                 URL.revokeObjectURL(previewUrlRef.current);
             }
         };
-    }, [cargarClientesBarberia, navigate]);
+    }, [cargarDatos, navigate]);
 
     const handleLogout = async (e) => {
         e.preventDefault();
@@ -308,6 +251,23 @@ export default function ConfiguracionBarberia() {
             vencimientoFinal = Number(vencimientoPreset);
         }
 
+        let frecuenciaRecordatorioFinal = 21;
+        if (recordatorioPreset === "custom") {
+            const diasRec = Number(recordatorioPersonalizado);
+            if (!Number.isInteger(diasRec) || diasRec < 7 || diasRec > 180) {
+                await Swal.fire({
+                    ...SWAL_BASE,
+                    title: "Plazo de recordatorio inválido",
+                    text: "Los días para enviar el WhatsApp deben estar entre 7 y 180.",
+                    icon: "warning",
+                });
+                return;
+            }
+            frecuenciaRecordatorioFinal = diasRec;
+        } else {
+            frecuenciaRecordatorioFinal = Number(recordatorioPreset) || 21;
+        }
+
         if (nombreBar.length < 2) {
             await Swal.fire({
                 ...SWAL_BASE,
@@ -373,25 +333,47 @@ export default function ConfiguracionBarberia() {
                 throw new Error(errPerfil.message);
             }
 
+            const payloadBase = {
+                nombre: nombreBar,
+                meta_cortes: metaCortesNum,
+                logo_url: logoUrlFinal,
+                vencimiento_cortes_dias: vencimientoFinal,
+            };
+
+            let avisoColumna = "";
             const { error: errBar } = await supabase
                 .from("barberias")
                 .update({
-                    nombre: nombreBar,
-                    meta_cortes: metaCortesNum,
-                    logo_url: logoUrlFinal,
-                    vencimiento_cortes_dias: vencimientoFinal,
+                    ...payloadBase,
+                    recordatorios_frecuencia_dias: frecuenciaRecordatorioFinal,
                 })
                 .eq("dueno_id", userId);
 
             if (errBar) {
-                throw new Error(errBar.message);
+                const esColumnaInexistente =
+                    /recordatorios_frecuencia_dias/i.test(errBar.message || "") ||
+                    errBar.code === "42703";
+
+                if (!esColumnaInexistente) {
+                    throw new Error(errBar.message);
+                }
+
+                const { error: errFallback } = await supabase
+                    .from("barberias")
+                    .update(payloadBase)
+                    .eq("dueno_id", userId);
+
+                if (errFallback) {
+                    throw new Error(errFallback.message);
+                }
+                avisoColumna =
+                    " (Nota: agregá la columna recordatorios_frecuencia_dias en barberias para persistir los días de WhatsApp.)";
             }
 
             if (barberia?.id && vencimientoFinal !== null) {
                 await supabase.rpc("limpiar_cortes_vencidos", {
                     p_barberia_id: barberia.id,
                 });
-                await cargarClientesBarberia(barberia.id);
             }
 
             setBarberia((prev) => ({
@@ -400,6 +382,7 @@ export default function ConfiguracionBarberia() {
                 meta_cortes: metaCortesNum,
                 logo_url: logoUrlFinal,
                 vencimiento_cortes_dias: vencimientoFinal,
+                recordatorios_frecuencia_dias: frecuenciaRecordatorioFinal,
             }));
             setNombreBarberoInicial(nombreBarb);
             setArchivoLogo(null);
@@ -415,8 +398,8 @@ export default function ConfiguracionBarberia() {
             await Swal.fire({
                 ...SWAL_BASE,
                 title: "Configuración guardada",
-                text: "Se actualizaron los datos, el vencimiento de cortes y el logo.",
-                icon: "success",
+                text: `Se actualizaron los datos, los días de recordatorio por WhatsApp, el vencimiento y el logo.${avisoColumna}`,
+                icon: avisoColumna ? "warning" : "success",
             });
         } catch (err) {
             console.error("Error guardando configuración:", err);
@@ -431,23 +414,6 @@ export default function ConfiguracionBarberia() {
         }
     };
 
-    const handleEliminarCliente = async (cliente) => {
-        if (!barberia?.id || !cliente?.cliente_id) return;
-        setEliminandoClienteId(cliente.cliente_id);
-        try {
-            const ok = await confirmarYEliminarCliente(
-                barberia.id,
-                cliente.cliente_id,
-                cliente.usuario
-            );
-            if (ok) {
-                await cargarClientesBarberia(barberia.id);
-            }
-        } finally {
-            setEliminandoClienteId(null);
-        }
-    };
-
     const handleEliminarBarberia = async () => {
         if (!barberia?.id) return;
         setEliminandoBarberia(true);
@@ -455,7 +421,6 @@ export default function ConfiguracionBarberia() {
             const ok = await confirmarYEliminarBarberia(barberia.id, barberia.nombre);
             if (ok) {
                 setBarberia(null);
-                setClientes([]);
                 setNombreBarberia("");
                 setPreviewLogo(defaultBarberLogo);
                 navigate("/panel-control", { replace: true });
@@ -502,6 +467,15 @@ export default function ConfiguracionBarberia() {
                         >
                             <img src={dashboardIcon} alt="" />
                             <h3>Dashboard</h3>
+                        </NavLink>
+
+                        <NavLink
+                            to="/clientes"
+                            className={({ isActive }) => (isActive ? "active" : undefined)}
+                            onClick={() => setMenuOpen(false)}
+                        >
+                            <img src={personasIcon} alt="" />
+                            <h3>Clientes</h3>
                         </NavLink>
 
                         <NavLink
@@ -636,6 +610,42 @@ export default function ConfiguracionBarberia() {
                                 </div>
 
                                 <div className="config-field">
+                                    <label htmlFor="config-dias-recordatorio">
+                                        Días sin corte para enviar WhatsApp
+                                    </label>
+                                    <select
+                                        id="config-dias-recordatorio"
+                                        className={loading ? "skeleton" : undefined}
+                                        value={recordatorioPreset}
+                                        disabled={loading || ocupado}
+                                        onChange={(e) => setRecordatorioPreset(e.target.value)}
+                                    >
+                                        <option value="14">Cada 14 días</option>
+                                        <option value="21">Cada 21 días</option>
+                                        <option value="30">Cada 30 días</option>
+                                        <option value="45">Cada 45 días</option>
+                                        <option value="custom">Personalizado (días)</option>
+                                    </select>
+                                    {recordatorioPreset === "custom" && (
+                                        <input
+                                            type="number"
+                                            min={7}
+                                            max={180}
+                                            value={recordatorioPersonalizado}
+                                            disabled={loading || ocupado}
+                                            placeholder="Ej: 25"
+                                            style={{ marginTop: "0.5rem" }}
+                                            onChange={(e) =>
+                                                setRecordatorioPersonalizado(e.target.value)
+                                            }
+                                        />
+                                    )}
+                                    <small className="config-logo-hint">
+                                        Define cuándo aparece el cliente en la cola manual de WhatsApp del panel.
+                                    </small>
+                                </div>
+
+                                <div className="config-field">
                                     <label htmlFor="config-vencimiento-cortes">
                                         Vencimiento de cortes acumulados
                                     </label>
@@ -684,88 +694,6 @@ export default function ConfiguracionBarberia() {
                                     </button>
                                 </div>
                             </form>
-
-                            {barberia?.id && (
-                                <div
-                                    style={{
-                                        marginTop: "2rem",
-                                        paddingTop: "1.25rem",
-                                        borderTop: "1px solid #2C2A24",
-                                    }}
-                                >
-                                    <h3 style={{ marginBottom: "0.4rem" }}>
-                                        Clientes vinculados ({clientes.length})
-                                    </h3>
-                                    <p
-                                        className="config-logo-hint"
-                                        style={{ marginBottom: "0.85rem" }}
-                                    >
-                                        Podés quitar clientes de tu barbería y borrar su fidelidad
-                                        asociada en ella.
-                                    </p>
-
-                                    {clientes.length === 0 ? (
-                                        <p className="config-logo-hint">
-                                            No hay clientes vinculados todavía.
-                                        </p>
-                                    ) : (
-                                        <div
-                                            style={{
-                                                display: "flex",
-                                                flexDirection: "column",
-                                                gap: "0.6rem",
-                                            }}
-                                        >
-                                            {clientes.map((cliente) => (
-                                                <div
-                                                    key={cliente.cliente_id}
-                                                    style={{
-                                                        display: "flex",
-                                                        justifyContent: "space-between",
-                                                        alignItems: "center",
-                                                        gap: "0.75rem",
-                                                        padding: "0.7rem 0.9rem",
-                                                        borderRadius: "8px",
-                                                        border: "1px solid #2C2A24",
-                                                        backgroundColor: "#17171a",
-                                                    }}
-                                                >
-                                                    <div>
-                                                        <strong>{cliente.usuario}</strong>
-                                                        <div className="config-logo-hint">
-                                                            Cortes: {cliente.cortes} · Total:{" "}
-                                                            {cliente.total_cortes} · Canjes:{" "}
-                                                            {cliente.canjes}
-                                                            {cliente.numero
-                                                                ? ` · Tel: ${cliente.numero}`
-                                                                : ""}
-                                                        </div>
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        className="btn-ver-detalle"
-                                                        disabled={
-                                                            loading ||
-                                                            ocupado ||
-                                                            eliminandoClienteId ===
-                                                                cliente.cliente_id
-                                                        }
-                                                        onClick={() => handleEliminarCliente(cliente)}
-                                                        style={{
-                                                            backgroundColor: "#7f1d1d",
-                                                            color: "#F8F6EF",
-                                                        }}
-                                                    >
-                                                        {eliminandoClienteId === cliente.cliente_id
-                                                            ? "Quitando..."
-                                                            : "Eliminar"}
-                                                    </button>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            )}
 
                             <div
                                 style={{

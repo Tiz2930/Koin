@@ -1,0 +1,235 @@
+/* =========================================
+   EXTENSIÓN: CLIENTES DE LA BARBERÍA
+   ========================================= */
+
+.page-centered-section .dash-main.clientes-barberia-main {
+    display: block;
+    min-height: auto;
+    margin-top: 1.4rem;
+    padding: 0 0 2.5rem;
+    width: 100%;
+    max-width: none;
+}
+
+.clientes-barberia-main .clientes-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.clientes-barberia-main .clientes-header h1 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.75rem;
+    font-weight: var(--font-bold);
+    color: var(--color-text);
+}
+
+.clientes-barberia-main .clientes-subtitle {
+    margin: 0.35rem 0 0;
+    color: var(--color-muted);
+    font-size: 0.88rem;
+}
+
+.clientes-barberia-main .clientes-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.95rem;
+    border-radius: 40px;
+    background-color: var(--icon-tint-bg);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.35);
+    color: var(--color-primary);
+    font-family: var(--font-primary);
+    font-size: 0.82rem;
+    font-weight: var(--font-bold);
+    white-space: nowrap;
+}
+
+.clientes-barberia-main .clientes-toolbar {
+    margin-bottom: 1.25rem;
+}
+
+.clientes-barberia-main .clientes-search {
+    width: 100%;
+    max-width: 26rem;
+    padding: 0.65rem 0.95rem;
+    border-radius: 10px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    font-family: var(--font-primary);
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.clientes-barberia-main .clientes-search::placeholder {
+    color: var(--color-muted);
+    opacity: 0.75;
+}
+
+.clientes-barberia-main .clientes-search:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.14);
+}
+
+.clientes-barberia-main .clientes-error {
+    background-color: rgba(153, 27, 27, 0.28);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    font-size: 0.86rem;
+}
+
+.clientes-barberia-main .clientes-empty {
+    background-color: var(--color-surface);
+    border: 1px dashed var(--color-border);
+    border-radius: 16px;
+    padding: 2rem 1.25rem;
+    text-align: center;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+}
+
+.clientes-barberia-main .clientes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.clientes-barberia-main .cliente-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 10px 24px rgba(var(--color-brand-black-rgb), 0.4);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.clientes-barberia-main .cliente-row:hover {
+    transform: translateY(-2px);
+    border-color: var(--hover-border);
+    box-shadow: 0 8px 20px rgba(var(--color-brand-black-rgb), 0.5);
+}
+
+.clientes-barberia-main .cliente-info {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.clientes-barberia-main .cliente-avatar {
+    width: 2.85rem;
+    height: 2.85rem;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid rgba(var(--color-primary-rgb), 0.4);
+    background-color: var(--color-background);
+}
+
+.clientes-barberia-main .cliente-nombre {
+    display: block;
+    color: var(--color-text);
+    font-family: var(--font-heading);
+    font-size: 0.96rem;
+    font-weight: var(--font-semibold);
+}
+
+.clientes-barberia-main .cliente-meta {
+    margin-top: 0.22rem;
+    color: var(--color-muted);
+    font-size: 0.82rem;
+}
+
+.clientes-barberia-main .btn-eliminar-cliente {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.58rem 1.15rem;
+    border-radius: 40px;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%);
+    color: var(--color-text);
+    font-family: var(--font-primary);
+    font-size: 0.84rem;
+    font-weight: var(--font-bold);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+.clientes-barberia-main .btn-eliminar-cliente:hover:not(:disabled) {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+.clientes-barberia-main .btn-eliminar-cliente:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Mantener 2 columnas en single-panel-layout en tablets */
+@media screen and (max-width: 1200px) {
+    .container.single-panel-layout {
+        grid-template-columns: 5.5rem minmax(0, 1fr);
+    }
+}
+
+/* Topbar móvil en single-panel-layout (ya que no hay .right) */
+@media screen and (max-width: 768px) {
+    .container.single-panel-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .container.single-panel-layout .mobile-topbar {
+        display: flex;
+        align-items: center;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4.6rem;
+        padding: 0 1rem;
+        background-color: var(--color-background);
+        z-index: 10;
+    }
+
+    .container.single-panel-layout .mobile-topbar button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .page-centered-section .dash-main.clientes-barberia-main {
+        margin-top: 5.5rem;
+        padding: 0 1rem 2rem;
+    }
+
+    .clientes-barberia-main .clientes-search {
+        max-width: 100%;
+    }
+
+    .clientes-barberia-main .cliente-row {
+        align-items: stretch;
+    }
+
+    .clientes-barberia-main .btn-eliminar-cliente {
+        width: 100%;
+    }
+}

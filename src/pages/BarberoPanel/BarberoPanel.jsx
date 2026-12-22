@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../lib/supabase";
+import ColaWhatsAppManual from "../../components/ColaWhatsAppManual/ColaWhatsAppManual";
 import logoKoin from "../../assets/dashboard/logo.png";
 import closeIcon from "../../assets/dashboard/close.svg";
 import dashboardIcon from "../../assets/dashboard/dashboard.svg";
@@ -214,11 +215,17 @@ export default function PanelControl() {
                 let slugActual = barberiaData.slug || null;
                 let logoUrlActual = barberiaData.logo_url || null;
                 let nombreBarberia = barberiaData.nombre || "Barbería";
+                let planActual = barberiaData.plan || "basico";
+                let iaActivosActual = Boolean(barberiaData.recordatorios_ia_activos);
+                let frecuenciaActual = barberiaData.recordatorios_frecuencia_dias ?? 21;
+                let tonoActual = barberiaData.recordatorios_tono || "cercano";
 
                 if (barberiaId) {
                     const { data: detalleBar } = await supabase
                         .from("barberias")
-                        .select("nombre, slug, meta_cortes, logo_url")
+                        .select(
+                            "nombre, slug, meta_cortes, logo_url, plan, recordatorios_ia_activos, recordatorios_frecuencia_dias, recordatorios_tono"
+                        )
                         .eq("id", barberiaId)
                         .maybeSingle();
 
@@ -226,6 +233,16 @@ export default function PanelControl() {
                         if (detalleBar.nombre) nombreBarberia = detalleBar.nombre;
                         if (detalleBar.slug) slugActual = detalleBar.slug;
                         if (detalleBar.logo_url) logoUrlActual = detalleBar.logo_url;
+                        if (detalleBar.plan) planActual = detalleBar.plan;
+                        if (typeof detalleBar.recordatorios_ia_activos === "boolean") {
+                            iaActivosActual = detalleBar.recordatorios_ia_activos;
+                        }
+                        if (detalleBar.recordatorios_frecuencia_dias != null) {
+                            frecuenciaActual = detalleBar.recordatorios_frecuencia_dias;
+                        }
+                        if (detalleBar.recordatorios_tono) {
+                            tonoActual = detalleBar.recordatorios_tono;
+                        }
                         if (
                             Number(detalleBar.meta_cortes) >= 1 &&
                             Number(detalleBar.meta_cortes) <= 50
@@ -245,6 +262,10 @@ export default function PanelControl() {
                     slug: slugActual,
                     meta_cortes: metaCortesActual,
                     logo_url: logoUrlActual,
+                    plan: planActual,
+                    recordatorios_ia_activos: iaActivosActual,
+                    recordatorios_frecuencia_dias: frecuenciaActual,
+                    recordatorios_tono: tonoActual,
                 });
 
                 await cargarClientesYCanjes(barberiaId);
@@ -597,6 +618,10 @@ export default function PanelControl() {
                             {mostrarTodosCanjeos ? "Mostrar menos" : "Mostrar mas"}
                         </a>
                     </div>
+
+                    {!loading && barberia?.id && (
+                        <ColaWhatsAppManual barberia={barberia} />
+                    )}
                 </main>
 
                 <div className="right">
@@ -626,7 +651,9 @@ export default function PanelControl() {
                                 >
                                     {loading
                                         ? "Barbero"
-                                        : `${barberia?.nombre || "Barbero"}${barberia?.plan ? ` · Plan ${String(barberia.plan).toUpperCase()}` : ""
+                                        : `${barberia?.nombre || "Barbero"}${barberia?.plan
+                                            ? ` · Plan ${String(barberia.plan).toUpperCase()}`
+                                            : ""
                                         }`}
                                 </small>
                             </div>
