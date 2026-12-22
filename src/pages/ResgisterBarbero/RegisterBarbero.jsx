@@ -51,14 +51,11 @@ function normalizarTelefonoAr(valor) {
 }
 
 function validarTelefonoReal(digitos) {
-    if (!/^\d{10,11}$/.test(digitos)) {
-        return "Ingresá un celular válido con código de área (10 dígitos, ej: 2284551234).";
+    if (!/^[1-9][0-9]{9,10}$/.test(digitos)) {
+        return "Ingresá un celular válido con código de área (10 dígitos, sin 0 ni 15, ej: 2284551234).";
     }
     if (/^(\d)\1+$/.test(digitos)) {
         return "El número de teléfono no parece real.";
-    }
-    if (digitos.startsWith("0") || digitos.startsWith("15")) {
-        return "Escribí el celular sin 0 ni 15 (ej: 2284551234).";
     }
     const secuenciasInvalidas = ["1234567890", "0123456789", "9876543210"];
     if (secuenciasInvalidas.some((seq) => digitos.includes(seq))) {
@@ -67,8 +64,9 @@ function validarTelefonoReal(digitos) {
     return null;
 }
 
-function traducirErrorDuplicado(err) {
-    const msg = `${err?.message || ""} ${err?.details || ""}`.toLowerCase();
+function traducirErrorRegistro(err) {
+    const msg = `${err?.message || ""} ${err?.details || ""} ${err?.code || ""}`.toLowerCase();
+
     if (err?.code === "23505" || msg.includes("duplicate key") || msg.includes("unique")) {
         if (msg.includes("numero") || msg.includes("telefono")) {
             return "Ese número de teléfono ya está registrado en otra cuenta.";
@@ -78,6 +76,19 @@ function traducirErrorDuplicado(err) {
         }
         return "Ya existe un perfil con ese usuario o número de teléfono.";
     }
+
+    if (msg.includes("perfiles_numero_valido_check")) {
+        return "Ingresá un número válido de 10 u 11 dígitos (sin 0 ni 15).";
+    }
+
+    if (msg.includes("perfiles_usuario_key")) {
+        return "Ese nombre de usuario ya está en uso.";
+    }
+
+    if (msg.includes("database error saving new user")) {
+        return "No se pudo guardar el perfil. Revisá que el usuario y el teléfono no estén ya registrados.";
+    }
+
     return null;
 }
 
@@ -130,6 +141,15 @@ export default function RegisterBarbero() {
             return;
         }
 
+        if (usuarioLimpio.length < 2) {
+            await mostrarAlerta(
+                "Usuario inválido",
+                "El nombre de usuario debe tener al menos 2 caracteres.",
+                "warning"
+            );
+            return;
+        }
+
         const errorTel = validarTelefonoReal(telefonoLimpio);
         if (errorTel) {
             await mostrarAlerta("Teléfono inválido", errorTel, "warning");
@@ -158,6 +178,34 @@ export default function RegisterBarbero() {
         setLoading(true);
 
         try {
+            // 0. Chequeo previo opcional (si existe la RPC) para evitar 500 de Auth
+            const { data: dispData, error: dispError } = await supabase.rpc(
+                "verificar_disponibilidad_registro",
+                {
+                    p_usuario: usuarioLimpio,
+                    p_numero: telefonoLimpio,
+                }
+            );
+
+            if (!dispError && dispData && typeof dispData === "object") {
+                if (dispData.usuario_existe) {
+                    await mostrarAlerta(
+                        "Usuario en uso",
+                        "Ese nombre de usuario ya está registrado.",
+                        "warning"
+                    );
+                    return;
+                }
+                if (dispData.numero_existe) {
+                    await mostrarAlerta(
+                        "Teléfono en uso",
+                        "Ese número de teléfono ya está registrado en otra cuenta.",
+                        "warning"
+                    );
+                    return;
+                }
+            }
+
             // 1. Crea la cuenta en Supabase Auth
             const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
                 email: emailTecnico,
@@ -172,10 +220,9 @@ export default function RegisterBarbero() {
             });
 
             if (signUpError) {
-                const msgDup = traducirErrorDuplicado(signUpError);
                 await mostrarAlerta(
                     "No se pudo crear la cuenta",
-                    msgDup || signUpError.message,
+                    traducirErrorRegistro(signUpError) || signUpError.message,
                     "error"
                 );
                 return;
@@ -202,16 +249,17 @@ export default function RegisterBarbero() {
             );
 
             if (rpcError) {
-                const msgDup = traducirErrorDuplicado(rpcError);
+                await supabase.auth.signOut();
                 await mostrarAlerta(
                     "Error al activar barbería",
-                    msgDup || rpcError.message,
+                    traducirErrorRegistro(rpcError) || rpcError.message,
                     "error"
                 );
                 return;
             }
 
             if (rpcData && typeof rpcData === "object" && rpcData.ok === false) {
+                await supabase.auth.signOut();
                 await mostrarAlerta(
                     "Código no válido",
                     rpcData.error || "No se pudo activar la barbería con ese código.",
@@ -225,7 +273,9 @@ export default function RegisterBarbero() {
             console.error("Error en registro de barbero:", err);
             await mostrarAlerta(
                 "Error inesperado",
-                err?.message || "No se pudo activar la barbería.",
+                traducirErrorRegistro(err) ||
+                err?.message ||
+                "No se pudo activar la barbería.",
                 "error"
             );
         } finally {

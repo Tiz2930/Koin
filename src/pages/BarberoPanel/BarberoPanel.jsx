@@ -416,6 +416,10 @@ export default function PanelControl() {
         }
     };
 
+    const puedeUsarWhatsApp = !["basico", "basic"].includes(
+        String(barberia?.plan || "basico").toLowerCase()
+    );
+
     return (
         <div className="panel-control-body">
             <div className="container">
@@ -444,6 +448,15 @@ export default function PanelControl() {
                         >
                             <img src={dashboardIcon} alt="" />
                             <h3>Dashboard</h3>
+                        </NavLink>
+
+                        <NavLink
+                            to="/clientes"
+                            className={({ isActive }) => (isActive ? "active" : undefined)}
+                            onClick={() => setMenuOpen(false)}
+                        >
+                            <img src={personasIcon} alt="" />
+                            <h3>Clientes</h3>
                         </NavLink>
 
                         <NavLink
@@ -619,7 +632,7 @@ export default function PanelControl() {
                         </a>
                     </div>
 
-                    {!loading && barberia?.id && (
+                    {!loading && barberia?.id && puedeUsarWhatsApp && (
                         <ColaWhatsAppManual barberia={barberia} />
                     )}
                 </main>
