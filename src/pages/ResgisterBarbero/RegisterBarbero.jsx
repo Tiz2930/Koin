@@ -49,6 +49,7 @@ export default function RegisterBarbero() {
     const [telefono, setTelefono] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [mostrarPassword, setMostrarPassword] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const slugPreview = useMemo(
@@ -199,6 +200,7 @@ export default function RegisterBarbero() {
                             value={codigo}
                             onChange={(e) => setCodigo(e.target.value)}
                             autoComplete="off"
+                            disabled={loading}
                             required
                         />
                     </div>
@@ -212,6 +214,7 @@ export default function RegisterBarbero() {
                             value={usuario}
                             onChange={(e) => setUsuario(e.target.value)}
                             autoComplete="username"
+                            disabled={loading}
                             required
                         />
                     </div>
@@ -224,6 +227,7 @@ export default function RegisterBarbero() {
                             placeholder="Nombre de la barbería"
                             value={nombreBarberia}
                             onChange={(e) => setNombreBarberia(e.target.value)}
+                            disabled={loading}
                             required
                         />
                     </div>
@@ -243,6 +247,7 @@ export default function RegisterBarbero() {
                             value={telefono}
                             onChange={handleTelefonoChange}
                             autoComplete="tel"
+                            disabled={loading}
                             required
                         />
                     </div>
@@ -250,11 +255,12 @@ export default function RegisterBarbero() {
                     <div className="input-box">
                         <img src={lockIcon} alt="" />
                         <input
-                            type="password"
+                            type={mostrarPassword ? "text" : "password"}
                             placeholder="Contraseña"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             autoComplete="new-password"
+                            disabled={loading}
                             required
                         />
                     </div>
@@ -262,13 +268,28 @@ export default function RegisterBarbero() {
                     <div className="input-box">
                         <img src={lockIcon} alt="" />
                         <input
-                            type="password"
+                            type={mostrarPassword ? "text" : "password"}
                             placeholder="Confirmar contraseña"
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             autoComplete="new-password"
+                            disabled={loading}
                             required
                         />
+                    </div>
+
+                    <div className="password-actions">
+                        <button
+                            type="button"
+                            className="toggle-password"
+                            onClick={() => setMostrarPassword((prev) => !prev)}
+                            disabled={loading}
+                            aria-pressed={mostrarPassword}
+                        >
+                            {mostrarPassword
+                                ? "Ocultar contraseñas"
+                                : "Mostrar contraseñas"}
+                        </button>
                     </div>
 
                     <button className="btn" type="submit" disabled={loading}>

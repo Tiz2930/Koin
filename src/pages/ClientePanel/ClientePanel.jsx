@@ -51,6 +51,62 @@ function formatearFechaHora(fechaIso) {
     });
 }
 
+function calcularVencimientoCortes(shop) {
+    if (!shop) return null;
+    const dias = Number(shop.vencimientoDias);
+    if (!Number.isFinite(dias) || dias <= 0) {
+        return {
+            estado: "sin_vencimiento",
+            texto: "Tus cortes no vencen en esta barbería.",
+            badge: "Sin vencimiento",
+        };
+    }
+
+    if (shop.cortes <= 0 || !shop.ultimoCorteEn) {
+        return {
+            estado: "inactivo",
+            texto: `Regla de la barbería: los cortes vencen a los ${dias} días del último corte.`,
+            badge: `Vence a los ${dias}d`,
+        };
+    }
+
+    const baseDate = new Date(shop.ultimoCorteEn);
+    if (Number.isNaN(baseDate.getTime())) {
+        return {
+            estado: "inactivo",
+            texto: `Regla de la barbería: los cortes vencen a los ${dias} días del último corte.`,
+            badge: `Vence a los ${dias}d`,
+        };
+    }
+
+    const venceEn = new Date(baseDate.getTime() + dias * 24 * 60 * 60 * 1000);
+    const msRestantes = venceEn.getTime() - Date.now();
+    const diasRestantes = Math.ceil(msRestantes / (24 * 60 * 60 * 1000));
+    const fechaFormateada = formatearFecha(venceEn.toISOString());
+
+    if (diasRestantes <= 0) {
+        return {
+            estado: "vencido",
+            texto: `Cortes vencidos (el plazo de ${dias} días terminó el ${fechaFormateada}).`,
+            badge: "Vencido",
+        };
+    }
+
+    if (diasRestantes <= 7) {
+        return {
+            estado: "proximo",
+            texto: `Vencen en ${diasRestantes} ${diasRestantes === 1 ? "día" : "días"} (${fechaFormateada}).`,
+            badge: `Vence en ${diasRestantes}d`,
+        };
+    }
+
+    return {
+        estado: "vigente",
+        texto: `Vencen el ${fechaFormateada} (en ${diasRestantes} días, regla ${dias}d).`,
+        badge: `Vence ${fechaFormateada}`,
+    };
+}
+
 function escapeHtml(texto) {
     return String(texto ?? "")
         .replace(/&/g, "&amp;")
@@ -73,6 +129,7 @@ function abrirModalDetalleOperacion(detalle) {
         ["Barbería", detalle.barberia || "-"],
         ["Estado", detalle.estado || "-"],
         ["Fecha", detalle.fechaTexto || "-"],
+        ["Vencimiento", detalle.vencimientoTexto || "-"],
         ["Cortes actuales", detalle.cortesTexto || "-"],
         ["Total acumulados", detalle.totalCortes ?? "-"],
         ["Canjes realizados", detalle.canjes ?? "-"],
@@ -186,6 +243,8 @@ export default function ClientePanel() {
 
     const cargarBarberiasYFidelidad = useCallback(
         async (uid, canjesActuales, { omitirQr = false } = {}) => {
+            await supabase.rpc("limpiar_cortes_vencidos", { p_barberia_id: null });
+
             const { data: vinculacionesPrevias, error: vinError } = await supabase
                 .from("cliente_barberias")
                 .select(
@@ -198,7 +257,8 @@ export default function ClientePanel() {
             slug,
             meta_cortes,
             dueno_id,
-            logo_url
+            logo_url,
+            vencimiento_cortes_dias
           )
         `
                 )
@@ -269,7 +329,8 @@ export default function ClientePanel() {
             slug,
             meta_cortes,
             dueno_id,
-            logo_url
+            logo_url,
+            vencimiento_cortes_dias
           )
         `
                     )
@@ -317,6 +378,10 @@ export default function ClientePanel() {
                     nombre: b.nombre,
                     slug: b.slug,
                     logoUrl: (b.logo_url || "").trim(),
+                    vencimientoDias:
+                        b.vencimiento_cortes_dias != null
+                            ? Number(b.vencimiento_cortes_dias)
+                            : null,
                     esPropia: Boolean(b.dueno_id && b.dueno_id === uid),
                     meta: Number(b.meta_cortes) > 0 ? Number(b.meta_cortes) : 10,
                     cortes: fid ? Number(fid.cortes) : 0,
@@ -452,6 +517,11 @@ export default function ClientePanel() {
     );
 
     const shopActiva = barberiaActivaId ? barberiasMap[barberiaActivaId] : null;
+    const vencimientoActiva = useMemo(
+        () => calcularVencimientoCortes(shopActiva),
+        [shopActiva]
+    );
+
     const shopCanje = barberiaCanjeId
         ? barberiasMap[barberiaCanjeId]
         : shopActiva;
@@ -480,6 +550,7 @@ export default function ClientePanel() {
 
         return registros.map((b) => {
             const pend = canjesPendientes[b.id];
+            const venc = calcularVencimientoCortes(b);
             const estadoTexto = pend
                 ? "Pendiente"
                 : b.cortes >= b.meta
@@ -495,6 +566,7 @@ export default function ClientePanel() {
                 barberia: b.nombre,
                 fechaIso: b.ultimoCorteEn || new Date().toISOString(),
                 fechaTexto: formatearFechaHora(b.ultimoCorteEn),
+                vencimientoTexto: venc?.texto || "Sin vencimiento",
                 estado: estadoTexto,
                 estadoClase,
                 cortesTexto: `${b.cortes} / ${b.meta}`,
@@ -603,6 +675,12 @@ export default function ClientePanel() {
                     barberia: shopActiva.nombre,
                     fechaIso: fechaAhora,
                     fechaTexto: formatearFechaHora(fechaAhora),
+                    vencimientoTexto:
+                        calcularVencimientoCortes({
+                            ...shopActiva,
+                            cortes: cortesActuales,
+                            ultimoCorteEn: fechaAhora,
+                        })?.texto || "Sin vencimiento",
                     estado: "Sumado",
                     estadoClase: "primary",
                     cortesTexto: `${cortesActuales} / ${shopActiva.meta}`,
@@ -672,6 +750,8 @@ export default function ClientePanel() {
                     barberia: shopCanje.nombre,
                     fechaIso: fechaAhora,
                     fechaTexto: formatearFechaHora(fechaAhora),
+                    vencimientoTexto:
+                        calcularVencimientoCortes(shopCanje)?.texto || "Sin vencimiento",
                     estado: "Pendiente",
                     estadoClase: "warning",
                     cortesTexto: `${shopCanje.cortes} / ${shopCanje.meta}`,
@@ -778,6 +858,15 @@ export default function ClientePanel() {
                                 ))
                             )}
                         </select>
+
+                        {!loading && vencimientoActiva && (
+                            <span
+                                className={`cliente-vencimiento-pill is-${vencimientoActiva.estado}`}
+                                title={vencimientoActiva.texto}
+                            >
+                                {vencimientoActiva.badge}
+                            </span>
+                        )}
                     </div>
 
                     <div className="insights cliente-insights">
@@ -818,6 +907,14 @@ export default function ClientePanel() {
                                             ? "Meta alcanzada en esta barbería."
                                             : `Faltan ${restantes} ${restantes === 1 ? "corte" : "cortes"} para el corte gratis.`}
                             </p>
+                            {!loading && vencimientoActiva && (
+                                <p
+                                    className={`cliente-vencimiento-helper is-${vencimientoActiva.estado}`}
+                                    id="cliente-vencimiento-texto"
+                                >
+                                    {vencimientoActiva.texto}
+                                </p>
+                            )}
                             <div className="progress-track" aria-hidden="true">
                                 <div
                                     className={
@@ -1095,27 +1192,35 @@ export default function ClientePanel() {
                                     </div>
                                 </div>
                             ) : (
-                                barberiasEntries.map(([id, shop]) => (
-                                    <div
-                                        key={id}
-                                        className="update"
-                                        style={{ cursor: "pointer" }}
-                                        onClick={() => setBarberiaActivaId(id)}
-                                    >
-                                        <div className="profile-photo">
-                                            <img
-                                                src={shop.logoUrl || defaultUserAvatar}
-                                                alt={shop.nombre}
-                                                className={shop.logoUrl ? "barberia-logo-img" : undefined}
-                                            />
+                                barberiasEntries.map(([id, shop]) => {
+                                    const vencShop = calcularVencimientoCortes(shop);
+                                    return (
+                                        <div
+                                            key={id}
+                                            className="update"
+                                            style={{ cursor: "pointer" }}
+                                            onClick={() => setBarberiaActivaId(id)}
+                                        >
+                                            <div className="profile-photo">
+                                                <img
+                                                    src={shop.logoUrl || defaultUserAvatar}
+                                                    alt={shop.nombre}
+                                                    className={shop.logoUrl ? "barberia-logo-img" : undefined}
+                                                />
+                                            </div>
+                                            <div className="message">
+                                                <p>
+                                                    <b>{shop.nombre}</b> — {shop.cortes}/{shop.meta}
+                                                </p>
+                                                {vencShop && (
+                                                    <small className="text-muted">
+                                                        {vencShop.badge}
+                                                    </small>
+                                                )}
+                                            </div>
                                         </div>
-                                        <div className="message">
-                                            <p>
-                                                <b>{shop.nombre}</b> — {shop.cortes}/{shop.meta}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ))
+                                    );
+                                })
                             )}
                         </div>
                     </div>

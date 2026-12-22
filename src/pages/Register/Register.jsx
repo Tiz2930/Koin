@@ -41,6 +41,7 @@ export default function Register() {
     const [telefono, setTelefono] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [mostrarPassword, setMostrarPassword] = useState(false);
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
@@ -129,7 +130,7 @@ export default function Register() {
                     await mostrarAlerta(
                         "Sesión no iniciada",
                         loginErr?.message ||
-                            "Cuenta creada, pero no se pudo abrir sesión automática.",
+                        "Cuenta creada, pero no se pudo abrir sesión automática.",
                         "warning"
                     );
                     return;
@@ -172,8 +173,8 @@ export default function Register() {
                     await mostrarAlerta(
                         "Cuenta creada, QR pendiente",
                         rpcError?.message ||
-                            rpcData?.error ||
-                            "No se pudo vincular la barbería del QR todavía.",
+                        rpcData?.error ||
+                        "No se pudo vincular la barbería del QR todavía.",
                         "warning"
                     );
                 } else {
@@ -217,6 +218,7 @@ export default function Register() {
                             value={usuario}
                             onChange={(e) => setUsuario(e.target.value)}
                             autoComplete="username"
+                            disabled={loading}
                             required
                         />
                     </div>
@@ -231,6 +233,7 @@ export default function Register() {
                             value={telefono}
                             onChange={handleTelefonoChange}
                             autoComplete="tel"
+                            disabled={loading}
                             required
                         />
                     </div>
@@ -238,12 +241,13 @@ export default function Register() {
                     <div className="input-box">
                         <img src={lockIcon} alt="" />
                         <input
-                            type="password"
+                            type={mostrarPassword ? "text" : "password"}
                             name="password"
                             placeholder="Contraseña"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             autoComplete="new-password"
+                            disabled={loading}
                             required
                         />
                     </div>
@@ -251,14 +255,29 @@ export default function Register() {
                     <div className="input-box">
                         <img src={lockIcon} alt="" />
                         <input
-                            type="password"
+                            type={mostrarPassword ? "text" : "password"}
                             name="confirmPassword"
                             placeholder="Confirmar contraseña"
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             autoComplete="new-password"
+                            disabled={loading}
                             required
                         />
+                    </div>
+
+                    <div className="password-actions">
+                        <button
+                            type="button"
+                            className="toggle-password"
+                            onClick={() => setMostrarPassword((prev) => !prev)}
+                            disabled={loading}
+                            aria-pressed={mostrarPassword}
+                        >
+                            {mostrarPassword
+                                ? "Ocultar contraseñas"
+                                : "Mostrar contraseñas"}
+                        </button>
                     </div>
 
                     <button className="btn" type="submit" disabled={loading}>

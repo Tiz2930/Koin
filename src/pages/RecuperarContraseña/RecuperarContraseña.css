@@ -1,0 +1,184 @@
+/* =========================================
+   RECUPERAR CONTRASEÑA (KOIN)
+   ========================================= */
+
+.recuperar-password-page {
+    min-height: 100dvh;
+    padding: clamp(1rem, 4vw, 2rem);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.recuperar-password-page .wrapper {
+    width: 100%;
+    max-width: 440px;
+    box-sizing: border-box;
+}
+
+.recuperar-subtitulo {
+    color: var(--color-muted, #b6b1a5);
+    font-size: clamp(0.82rem, 2.5vw, 0.88rem);
+    line-height: 1.5;
+    margin-top: -0.35rem;
+    margin-bottom: 1.15rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.recuperar-password-page .input-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+}
+
+.recuperar-password-page .input-box input {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    background-color: var(--color-background, #000000);
+    border: 1.5px solid var(--color-border, #2c2a24);
+    border-radius: 40px;
+    padding: 0 1.2rem;
+    color: var(--color-text, #f8f6ef);
+    font-family: var(--font-primary, "Manrope", sans-serif);
+    font-size: 16px; /* Evita zoom automático en iOS/Android */
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.recuperar-password-page .input-box input:focus {
+    border-color: var(--color-primary, #e5b84b);
+    box-shadow: 0 0 0 3px rgba(229, 184, 75, 0.14);
+}
+
+.recuperar-password-page .input-box input::placeholder {
+    color: #8c877a;
+}
+
+.recuperar-aviso {
+    margin-top: 0.95rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 14px;
+    border: 1px solid rgba(229, 184, 75, 0.28);
+    background-color: rgba(229, 184, 75, 0.08);
+    color: #d8d3c4;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.recuperar-password-page .btn {
+    width: 100%;
+    min-height: 46px;
+}
+
+.recuperar-password-page .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.recuperar-password-page .registro {
+    text-align: center;
+}
+
+.recuperar-password-page .registro a {
+    color: var(--color-primary, #e5b84b);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.recuperar-password-page .registro a:hover {
+    text-decoration: underline;
+}
+
+.recuperar-password-page .password-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: -4px 0 14px;
+}
+
+.recuperar-password-page .toggle-password {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    background: transparent;
+    border: none;
+    color: var(--color-primary, #e5b84b);
+    font-family: var(--font-primary, "Manrope", sans-serif);
+    font-size: 0.875rem;
+    cursor: pointer;
+    padding: 4px 2px;
+    touch-action: manipulation;
+}
+
+.recuperar-password-page .toggle-password:focus-visible {
+    outline: 2px solid var(--color-primary, #e5b84b);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* Notebooks / pantallas tipo 1366x768 */
+@media (max-width: 1366px) and (max-height: 768px) {
+    .recuperar-password-page {
+        padding: 1rem;
+    }
+
+    .recuperar-password-page .wrapper {
+        max-width: 410px;
+    }
+
+    .recuperar-password-page .input-box input {
+        height: 44px;
+    }
+}
+
+/* Tablets / celulares grandes */
+@media (max-width: 600px) {
+    .recuperar-password-page {
+        padding: 0.85rem;
+        align-items: flex-start;
+        padding-top: max(1rem, env(safe-area-inset-top));
+        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    .recuperar-password-page .wrapper {
+        max-width: 100%;
+        border-radius: 18px;
+    }
+
+    .recuperar-password-page .input-box input {
+        padding: 0 1rem;
+    }
+
+    .recuperar-aviso {
+        padding: 0.65rem 0.8rem;
+        border-radius: 12px;
+    }
+
+    .recuperar-password-page .password-actions {
+        justify-content: flex-start;
+        margin: -2px 0 12px;
+    }
+}
+
+/* Celulares angostos (<= 380px) */
+@media (max-width: 380px) {
+    .recuperar-password-page {
+        padding: 0.65rem;
+    }
+
+    .recuperar-password-page .input-box input {
+        height: 42px;
+        padding: 0 0.875rem;
+    }
+
+    .recuperar-password-page .toggle-password {
+        font-size: 0.82rem;
+    }
+}

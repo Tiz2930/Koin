@@ -33,6 +33,54 @@
     border-color: var(--color-primary);
 }
 
+/* Pill de vencimiento junto al selector de barbería */
+.cliente-vencimiento-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 0.95rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+
+.cliente-vencimiento-pill.is-vigente {
+    border-color: rgba(229, 184, 75, 0.4);
+    color: var(--color-primary);
+}
+
+.cliente-vencimiento-pill.is-proximo {
+    border-color: rgba(245, 158, 11, 0.55);
+    background-color: rgba(245, 158, 11, 0.12);
+    color: #fbbf24;
+}
+
+.cliente-vencimiento-pill.is-vencido {
+    border-color: rgba(239, 68, 68, 0.55);
+    background-color: rgba(239, 68, 68, 0.12);
+    color: #f87171;
+}
+
+/* Texto de vencimiento dentro de la tarjeta de cortes */
+.cliente-vencimiento-helper {
+    margin-top: 0.45rem;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--color-muted);
+}
+
+.cliente-vencimiento-helper.is-proximo {
+    color: #fbbf24;
+}
+
+.cliente-vencimiento-helper.is-vencido {
+    color: #f87171;
+}
+
 /* Logo de la barbería activa en la tarjeta de cortes */
 .cliente-panel-body .insights .clientes > img.barberia-logo-img {
     padding: 0;
@@ -182,6 +230,11 @@
 @media screen and (max-width: 768px) {
     .cliente-controls-bar .cliente-select {
         width: 100%;
+    }
+
+    .cliente-vencimiento-pill {
+        width: 100%;
+        justify-content: center;
     }
 
     .section-actions .koin-btn {

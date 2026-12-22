@@ -25,6 +25,13 @@ function mostrarAlerta(titulo, texto, icon = "error") {
     });
 }
 
+function normalizarUsuario(valor) {
+    return String(valor || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]/g, "");
+}
+
 export default function Login() {
     useDocumentTitle("Iniciar sesión - Koin");
 
@@ -32,6 +39,7 @@ export default function Login() {
 
     const [usuario, setUsuario] = useState("");
     const [password, setPassword] = useState("");
+    const [mostrarPassword, setMostrarPassword] = useState(false);
     const [recordar, setRecordar] = useState(false);
     const [loading, setLoading] = useState(false);
 
@@ -48,10 +56,7 @@ export default function Login() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        const usuarioLimpio = usuario
-            .trim()
-            .toLowerCase()
-            .replace(/[^a-z0-9._-]/g, "");
+        const usuarioLimpio = normalizarUsuario(usuario);
 
         if (!usuarioLimpio || !password) {
             await mostrarAlerta(
@@ -131,7 +136,7 @@ export default function Login() {
                     await mostrarAlerta(
                         "Perfil no disponible",
                         "No se encontró ni pudo crearse tu perfil: " +
-                        (insertErr?.message || "sin detalle"),
+                            (insertErr?.message || "sin detalle"),
                         "error"
                     );
                     return;
@@ -163,6 +168,8 @@ export default function Login() {
         }
     };
 
+    const usuarioNormalizado = normalizarUsuario(usuario);
+
     return (
         <div className="panel-login">
             <div className="wrapper">
@@ -181,6 +188,7 @@ export default function Login() {
                             value={usuario}
                             onChange={(e) => setUsuario(e.target.value)}
                             autoComplete="username"
+                            disabled={loading}
                             required
                         />
                     </div>
@@ -188,14 +196,29 @@ export default function Login() {
                     <div className="input-box">
                         <img src={lockIcon} alt="" />
                         <input
-                            type="password"
+                            type={mostrarPassword ? "text" : "password"}
                             name="password"
                             placeholder="Contraseña"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             autoComplete="current-password"
+                            disabled={loading}
                             required
                         />
+                    </div>
+
+                    <div className="password-actions">
+                        <button
+                            type="button"
+                            className="toggle-password"
+                            onClick={() => setMostrarPassword((prev) => !prev)}
+                            disabled={loading}
+                            aria-pressed={mostrarPassword}
+                        >
+                            {mostrarPassword
+                                ? "Ocultar contraseña"
+                                : "Mostrar contraseña"}
+                        </button>
                     </div>
 
                     <div className="recordar">
@@ -203,13 +226,17 @@ export default function Login() {
                             <input
                                 type="checkbox"
                                 checked={recordar}
+                                disabled={loading}
                                 onChange={(e) => setRecordar(e.target.checked)}
                             />
                             Recordar
                         </label>
-                        <a href="#" onClick={(e) => e.preventDefault()}>
+                        <Link
+                            to="/recuperar-password"
+                            state={{ usuario: usuarioNormalizado }}
+                        >
                             Te olvidaste la contraseña?
-                        </a>
+                        </Link>
                     </div>
 
                     <button className="btn" type="submit" disabled={loading}>

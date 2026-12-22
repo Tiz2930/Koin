@@ -6,31 +6,177 @@
     max-width: 540px;
 }
 
-.config-barberia-card .config-field input[type="number"] {
+.config-barberia-card .config-field input[type="number"],
+.config-barberia-card .config-field select {
     width: 100%;
     height: 44px;
-    background-color: var(--color-background);
-    border: 1.5px solid var(--color-border);
+    background-color: var(--color-background, #000000);
+    border: 1.5px solid var(--color-border, #2C2A24);
     border-radius: 40px;
     padding: 0 1.15rem;
-    color: var(--color-text);
-    font-family: var(--font-primary);
+    color: var(--color-text, #F8F6EF);
+    font-family: var(--font-primary, "Manrope", sans-serif);
     font-size: 0.9rem;
     outline: none;
     transition: border-color 0.2s ease, background-color 0.25s ease;
 }
 
-.config-barberia-card .config-field input[type="number"]:focus {
-    border-color: var(--color-primary);
+.config-barberia-card .config-field select {
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.5rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-primary, #E5B84B) 50%),
+        linear-gradient(135deg, var(--color-primary, #E5B84B) 50%, transparent 50%);
+    background-position: calc(100% - 18px) calc(50% - 2px), calc(100% - 12px) calc(50% - 2px);
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+}
+
+.config-barberia-card .config-field select option {
+    background-color: #121214;
+    color: #F8F6EF;
+}
+
+.config-barberia-card .config-field input[type="number"]:focus,
+.config-barberia-card .config-field select:focus {
+    border-color: var(--color-primary, #E5B84B);
+}
+
+.config-barberia-card .config-field input[type="number"]:disabled,
+.config-barberia-card .config-field select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .config-barberia-card .config-logo-preview {
-    background-color: var(--color-surface);
+    background-color: var(--color-surface, #121214);
     object-fit: cover !important;
 }
 
 .config-barberia-error-inline {
     margin-top: 0.35rem;
-    color: var(--color-warning-light);
+    color: var(--color-warning-light, #E5B84B);
     font-size: 0.8rem;
+}
+
+/* Clientes vinculados */
+.config-clientes-section {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border, #2C2A24);
+}
+
+.config-clientes-section h3 {
+    margin-bottom: 0.4rem;
+    color: var(--color-text, #F8F6EF);
+}
+
+.config-clientes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.config-cliente-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 14px;
+    border: 1px solid var(--color-border, #2C2A24);
+    background-color: #121214;
+    transition: border-color 0.2s ease;
+}
+
+.config-cliente-item:hover {
+    border-color: rgba(229, 184, 75, 0.35);
+}
+
+.config-cliente-info strong {
+    display: block;
+    color: var(--color-text, #F8F6EF);
+    font-size: 0.92rem;
+}
+
+.config-cliente-meta {
+    margin-top: 0.2rem;
+    color: #b7b3a6;
+    font-size: 0.78rem;
+}
+
+.config-btn-eliminar-cliente {
+    background-color: #7f1d1d;
+    color: #F8F6EF;
+    border: 1px solid rgba(255, 107, 107, 0.28);
+    border-radius: 999px;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.config-btn-eliminar-cliente:hover:not(:disabled) {
+    background-color: #991b1b;
+}
+
+.config-btn-eliminar-cliente:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Zona peligrosa (barbería y cuenta) */
+.config-danger-zone {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border, #2C2A24);
+}
+
+.config-danger-zone h3 {
+    color: #ff6b6b;
+    margin-bottom: 0.4rem;
+}
+
+.config-danger-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.config-btn-danger-barberia {
+    background-color: #991b1b;
+    color: #F8F6EF;
+    border: 1px solid rgba(255, 107, 107, 0.3);
+}
+
+.config-btn-danger-barberia:hover:not(:disabled) {
+    background-color: #b91c1c;
+}
+
+.config-btn-danger-cuenta {
+    background-color: #b91c1c;
+    color: #F8F6EF;
+    border: 1px solid rgba(255, 107, 107, 0.4);
+}
+
+.config-btn-danger-cuenta:hover:not(:disabled) {
+    background-color: #dc2626;
+}
+
+@media (max-width: 600px) {
+    .config-cliente-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .config-btn-eliminar-cliente {
+        width: 100%;
+    }
+
+    .config-danger-actions .koin-btn {
+        width: 100%;
+    }
 }

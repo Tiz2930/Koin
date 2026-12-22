@@ -8,122 +8,149 @@ const SWAL_BASE = {
     cancelButtonColor: "#2C2A24",
 };
 
-export async function confirmarYEliminarCuenta(navigate) {
-    const confirmacion = await Swal.fire({
+export async function confirmarYEliminarCliente(barberiaId, clienteId, nombreCliente) {
+    const res = await Swal.fire({
         ...SWAL_BASE,
-        title: "¿Eliminar tu cuenta?",
-        text: "Esta acción borra tu perfil, barberías asociadas y datos de fidelidad de forma permanente.",
+        title: "¿Eliminar cliente?",
+        text: `Se quitará a "${nombreCliente || "Cliente"}" de tu barbería y se borrará su fidelidad en ella.`,
         icon: "warning",
         showCancelButton: true,
-        confirmButtonText: "Sí, eliminar cuenta",
+        confirmButtonText: "Sí, eliminar",
         cancelButtonText: "Cancelar",
-        input: "text",
-        inputPlaceholder: "Escribí ELIMINAR para confirmar",
-        inputValidator: (valor) => {
-            if (valor !== "ELIMINAR") return "Escribí ELIMINAR en mayúsculas.";
-        },
     });
 
-    if (!confirmacion.isConfirmed) return false;
+    if (!res.isConfirmed) return false;
 
-    const { data, error } = await supabase.rpc("eliminar_mi_cuenta");
-    if (error || !data?.ok) {
+    try {
+        const { error: errFid } = await supabase
+            .from("fidelidad_clientes")
+            .delete()
+            .eq("barberia_id", barberiaId)
+            .eq("cliente_id", clienteId);
+
+        if (errFid) throw new Error(errFid.message);
+
+        const { error: errVin } = await supabase
+            .from("cliente_barberias")
+            .delete()
+            .eq("barberia_id", barberiaId)
+            .eq("cliente_id", clienteId);
+
+        if (errVin) throw new Error(errVin.message);
+
+        await Swal.fire({
+            ...SWAL_BASE,
+            title: "Cliente eliminado",
+            text: "Se quitó el cliente de la barbería.",
+            icon: "success",
+        });
+        return true;
+    } catch (err) {
         await Swal.fire({
             ...SWAL_BASE,
             title: "No se pudo eliminar",
-            text: error?.message || data?.error || "Error al eliminar la cuenta.",
+            text: err.message || "Revisá las políticas RLS en Supabase.",
             icon: "error",
         });
         return false;
     }
-
-    localStorage.removeItem("koin_recordar_usuario");
-    await supabase.auth.signOut();
-
-    await Swal.fire({
-        ...SWAL_BASE,
-        title: "Cuenta eliminada",
-        text: "Tu cuenta y tus datos fueron eliminados.",
-        icon: "success",
-    });
-
-    navigate("/", { replace: true });
-    return true;
 }
 
 export async function confirmarYEliminarBarberia(barberiaId, nombreBarberia) {
-    if (!barberiaId) return false;
-
-    const confirmacion = await Swal.fire({
+    const res = await Swal.fire({
         ...SWAL_BASE,
-        title: `¿Eliminar ${nombreBarberia || "esta barbería"}?`,
-        text: "Se borrarán sus clientes vinculados, historial de cortes y canjes pendientes.",
+        title: "¿Eliminar barbería?",
+        html: `Esta acción borrará <b>${nombreBarberia || "tu barbería"}</b>, sus vínculos y fidelidades asociadas.<br/>Escribí <b>ELIMINAR</b> para confirmar.`,
+        input: "text",
+        inputPlaceholder: "ELIMINAR",
         icon: "warning",
         showCancelButton: true,
-        confirmButtonText: "Sí, eliminar barbería",
+        confirmButtonText: "Eliminar barbería",
         cancelButtonText: "Cancelar",
+        preConfirm: (val) => {
+            if ((val || "").trim().toUpperCase() !== "ELIMINAR") {
+                Swal.showValidationMessage("Tenés que escribir ELIMINAR.");
+                return false;
+            }
+            return true;
+        },
     });
 
-    if (!confirmacion.isConfirmed) return false;
+    if (!res.isConfirmed) return false;
 
-    const { data, error } = await supabase.rpc("eliminar_mi_barberia", {
-        p_barberia_id: barberiaId,
-    });
+    try {
+        await supabase.from("fidelidad_clientes").delete().eq("barberia_id", barberiaId);
+        await supabase.from("cliente_barberias").delete().eq("barberia_id", barberiaId);
 
-    if (error || !data?.ok) {
+        const { error } = await supabase
+            .from("barberias")
+            .delete()
+            .eq("id", barberiaId);
+
+        if (error) throw new Error(error.message);
+
+        await Swal.fire({
+            ...SWAL_BASE,
+            title: "Barbería eliminada",
+            text: "Se eliminó la barbería de forma permanente.",
+            icon: "success",
+        });
+        return true;
+    } catch (err) {
         await Swal.fire({
             ...SWAL_BASE,
             title: "No se pudo eliminar",
-            text: error?.message || data?.error || "Error al eliminar la barbería.",
+            text: err.message || "Revisá las políticas RLS o claves foráneas en Supabase.",
             icon: "error",
         });
         return false;
     }
-
-    await Swal.fire({
-        ...SWAL_BASE,
-        title: "Barbería eliminada",
-        text: "La barbería fue eliminada de la base de datos.",
-        icon: "success",
-    });
-    return true;
 }
 
-export async function confirmarYEliminarCliente(barberiaId, clienteId, nombreCliente) {
-    if (!barberiaId || !clienteId) return false;
-
-    const confirmacion = await Swal.fire({
+export async function confirmarYEliminarCuenta(navigate) {
+    const res = await Swal.fire({
         ...SWAL_BASE,
-        title: `¿Eliminar a ${nombreCliente || "este cliente"}?`,
-        text: "Se quitará de tu barbería junto con sus cortes y canjes pendientes en ella.",
+        title: "¿Eliminar tu cuenta?",
+        html: "Se eliminará tu cuenta y tus datos de forma permanente.<br/>Escribí <b>ELIMINAR</b> para confirmar.",
+        input: "text",
+        inputPlaceholder: "ELIMINAR",
         icon: "warning",
         showCancelButton: true,
-        confirmButtonText: "Eliminar cliente",
+        confirmButtonText: "Eliminar cuenta",
         cancelButtonText: "Cancelar",
+        preConfirm: (val) => {
+            if ((val || "").trim().toUpperCase() !== "ELIMINAR") {
+                Swal.showValidationMessage("Tenés que escribir ELIMINAR.");
+                return false;
+            }
+            return true;
+        },
     });
 
-    if (!confirmacion.isConfirmed) return false;
+    if (!res.isConfirmed) return false;
 
-    const { data, error } = await supabase.rpc("eliminar_cliente_barberia", {
-        p_barberia_id: barberiaId,
-        p_cliente_id: clienteId,
-    });
+    try {
+        const { error } = await supabase.rpc("eliminar_mi_cuenta");
+        if (error) throw new Error(error.message);
 
-    if (error || !data?.ok) {
+        await supabase.auth.signOut();
         await Swal.fire({
             ...SWAL_BASE,
-            title: "No se pudo eliminar",
-            text: error?.message || data?.error || "Error al eliminar el cliente.",
+            title: "Cuenta eliminada",
+            text: "Tu cuenta fue eliminada correctamente.",
+            icon: "success",
+        });
+        if (navigate) navigate("/", { replace: true });
+        return true;
+    } catch (err) {
+        await Swal.fire({
+            ...SWAL_BASE,
+            title: "No se pudo eliminar la cuenta",
+            text:
+                err.message ||
+                "Verificá que exista la función RPC eliminar_mi_cuenta en Supabase.",
             icon: "error",
         });
         return false;
     }
-
-    await Swal.fire({
-        ...SWAL_BASE,
-        title: "Cliente eliminado",
-        text: `${nombreCliente || "El cliente"} fue quitado de la barbería.`,
-        icon: "success",
-    });
-    return true;
 }

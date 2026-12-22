@@ -112,6 +112,35 @@ aside .logo span {
     filter: none;
 }
 
+.wrapper .password-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: -10px 0 14px;
+}
+
+.wrapper .toggle-password {
+    background: transparent;
+    border: none;
+    color: var(--color-muted);
+    font-size: 12.5px;
+    font-weight: var(--font-semibold);
+    cursor: pointer;
+    padding: 2px 4px;
+    transition: color 0.2s ease;
+}
+
+.wrapper .toggle-password:hover,
+.wrapper .toggle-password:focus-visible {
+    color: var(--color-primary);
+    text-decoration: underline;
+    outline: none;
+}
+
+.wrapper .toggle-password:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .wrapper .recordar {
     display: flex;
     justify-content: space-between;

@@ -30,6 +30,7 @@ const SWAL_BASE = {
 
 const FORMATOS_PERMITIDOS = ["image/png", "image/jpeg", "image/webp"];
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+const PRESETS_VENCIMIENTO = new Set(["", "30", "60", "90", "180"]);
 
 export default function ConfiguracionBarberia() {
     useDocumentTitle("Configuración de barbería - Koin");
@@ -51,6 +52,8 @@ export default function ConfiguracionBarberia() {
     const [nombreBarberia, setNombreBarberia] = useState("");
     const [nombreBarbero, setNombreBarbero] = useState("");
     const [metaCortes, setMetaCortes] = useState("10");
+    const [vencimientoPreset, setVencimientoPreset] = useState("");
+    const [vencimientoPersonalizado, setVencimientoPersonalizado] = useState("45");
     const [archivoLogo, setArchivoLogo] = useState(null);
     const [previewLogo, setPreviewLogo] = useState(defaultBarberLogo);
 
@@ -85,25 +88,17 @@ export default function ConfiguracionBarberia() {
             return;
         }
 
-        if (rpcError) {
-            console.warn("Fallback listar_clientes_mi_barberia:", rpcError.message);
-        }
-
-        const [{ data: vinculos, error: vinError }, { data: fidRows, error: fidError }] =
-            await Promise.all([
-                supabase
-                    .from("cliente_barberias")
-                    .select("cliente_id, creado_en")
-                    .eq("barberia_id", barberiaId)
-                    .order("creado_en", { ascending: false }),
-                supabase
-                    .from("fidelidad_clientes")
-                    .select("cliente_id, cortes, total_cortes, canjes")
-                    .eq("barberia_id", barberiaId),
-            ]);
-
-        if (vinError) console.error("Error leyendo cliente_barberias:", vinError);
-        if (fidError) console.error("Error leyendo fidelidad_clientes:", fidError);
+        const [{ data: vinculos }, { data: fidRows }] = await Promise.all([
+            supabase
+                .from("cliente_barberias")
+                .select("cliente_id, creado_en")
+                .eq("barberia_id", barberiaId)
+                .order("creado_en", { ascending: false }),
+            supabase
+                .from("fidelidad_clientes")
+                .select("cliente_id, cortes, total_cortes, canjes")
+                .eq("barberia_id", barberiaId),
+        ]);
 
         const fidMap = new Map((fidRows || []).map((f) => [f.cliente_id, f]));
         const ids = [
@@ -118,12 +113,10 @@ export default function ConfiguracionBarberia() {
             return;
         }
 
-        const { data: perfilesRows, error: perError } = await supabase
+        const { data: perfilesRows } = await supabase
             .from("perfiles")
             .select("id, usuario, numero")
             .in("id", ids);
-
-        if (perError) console.error("Error leyendo perfiles de clientes:", perError);
 
         const perfilMap = new Map((perfilesRows || []).map((p) => [p.id, p]));
 
@@ -163,7 +156,7 @@ export default function ConfiguracionBarberia() {
                 const [{ data: barRow }, { data: perfilRow }] = await Promise.all([
                     supabase
                         .from("barberias")
-                        .select("id, nombre, meta_cortes, logo_url")
+                        .select("id, nombre, meta_cortes, logo_url, vencimiento_cortes_dias")
                         .eq("dueno_id", uid)
                         .maybeSingle(),
                     supabase
@@ -183,6 +176,19 @@ export default function ConfiguracionBarberia() {
                         ? metaNum
                         : 10;
 
+                const vencRaw = barActual?.vencimiento_cortes_dias;
+                if (vencRaw == null) {
+                    setVencimientoPreset("");
+                } else {
+                    const strVenc = String(vencRaw);
+                    if (PRESETS_VENCIMIENTO.has(strVenc)) {
+                        setVencimientoPreset(strVenc);
+                    } else {
+                        setVencimientoPreset("custom");
+                        setVencimientoPersonalizado(strVenc);
+                    }
+                }
+
                 setBarberia(barActual);
                 setNombreBarberoInicial(barbNombre);
                 setNombreBarberia(barActual?.nombre || "");
@@ -191,6 +197,9 @@ export default function ConfiguracionBarberia() {
                 setPreviewLogo(barActual?.logo_url || defaultBarberLogo);
 
                 if (barActual?.id) {
+                    await supabase.rpc("limpiar_cortes_vencidos", {
+                        p_barberia_id: barActual.id,
+                    });
                     await cargarClientesBarberia(barActual.id);
                 } else {
                     setClientes([]);
@@ -282,6 +291,23 @@ export default function ConfiguracionBarberia() {
             .replace(/[^a-z0-9._-]/g, "");
         const metaCortesNum = Number(metaCortes || 10);
 
+        let vencimientoFinal = null;
+        if (vencimientoPreset === "custom") {
+            const diasCustom = Number(vencimientoPersonalizado);
+            if (!Number.isInteger(diasCustom) || diasCustom < 7 || diasCustom > 730) {
+                await Swal.fire({
+                    ...SWAL_BASE,
+                    title: "Plazo inválido",
+                    text: "El vencimiento personalizado debe estar entre 7 y 730 días.",
+                    icon: "warning",
+                });
+                return;
+            }
+            vencimientoFinal = diasCustom;
+        } else if (vencimientoPreset !== "") {
+            vencimientoFinal = Number(vencimientoPreset);
+        }
+
         if (nombreBar.length < 2) {
             await Swal.fire({
                 ...SWAL_BASE,
@@ -338,57 +364,34 @@ export default function ConfiguracionBarberia() {
                 logoUrlFinal = publicUrlData?.publicUrl || logoUrlFinal;
             }
 
-            const { error: errRpc } = await supabase.rpc("actualizar_config_barberia", {
-                p_nombre_barberia: nombreBar,
-                p_nombre_barbero: nombreBarb,
-                p_meta_cortes: metaCortesNum,
-            });
+            const { error: errPerfil } = await supabase
+                .from("perfiles")
+                .update({ usuario: nombreBarb })
+                .eq("id", userId);
 
-            if (errRpc) {
-                const { error: errPerfil } = await supabase
-                    .from("perfiles")
-                    .update({ usuario: nombreBarb })
-                    .eq("id", userId);
+            if (errPerfil) {
+                throw new Error(errPerfil.message);
+            }
 
-                if (errPerfil) {
-                    throw new Error(errPerfil.message);
-                }
+            const { error: errBar } = await supabase
+                .from("barberias")
+                .update({
+                    nombre: nombreBar,
+                    meta_cortes: metaCortesNum,
+                    logo_url: logoUrlFinal,
+                    vencimiento_cortes_dias: vencimientoFinal,
+                })
+                .eq("dueno_id", userId);
 
-                const { error: errBarFull } = await supabase
-                    .from("barberias")
-                    .update({
-                        nombre: nombreBar,
-                        meta_cortes: metaCortesNum,
-                        logo_url: logoUrlFinal,
-                    })
-                    .eq("dueno_id", userId);
+            if (errBar) {
+                throw new Error(errBar.message);
+            }
 
-                if (errBarFull) {
-                    const { error: errBarMeta } = await supabase
-                        .from("barberias")
-                        .update({ nombre: nombreBar, meta_cortes: metaCortesNum })
-                        .eq("dueno_id", userId);
-
-                    if (errBarMeta) {
-                        const { error: errBarNombre } = await supabase
-                            .from("barberias")
-                            .update({ nombre: nombreBar })
-                            .eq("dueno_id", userId);
-
-                        if (errBarNombre) {
-                            throw new Error(errBarNombre.message);
-                        }
-                    }
-                }
-            } else if (logoUrlFinal && logoUrlFinal !== barberia?.logo_url) {
-                const { error: errLogoOnly } = await supabase
-                    .from("barberias")
-                    .update({ logo_url: logoUrlFinal })
-                    .eq("dueno_id", userId);
-
-                if (errLogoOnly) {
-                    throw new Error(errLogoOnly.message);
-                }
+            if (barberia?.id && vencimientoFinal !== null) {
+                await supabase.rpc("limpiar_cortes_vencidos", {
+                    p_barberia_id: barberia.id,
+                });
+                await cargarClientesBarberia(barberia.id);
             }
 
             setBarberia((prev) => ({
@@ -396,6 +399,7 @@ export default function ConfiguracionBarberia() {
                 nombre: nombreBar,
                 meta_cortes: metaCortesNum,
                 logo_url: logoUrlFinal,
+                vencimiento_cortes_dias: vencimientoFinal,
             }));
             setNombreBarberoInicial(nombreBarb);
             setArchivoLogo(null);
@@ -411,7 +415,7 @@ export default function ConfiguracionBarberia() {
             await Swal.fire({
                 ...SWAL_BASE,
                 title: "Configuración guardada",
-                text: "Se actualizaron los datos de la barbería, el logo y del barbero.",
+                text: "Se actualizaron los datos, el vencimiento de cortes y el logo.",
                 icon: "success",
             });
         } catch (err) {
@@ -631,6 +635,44 @@ export default function ConfiguracionBarberia() {
                                     />
                                 </div>
 
+                                <div className="config-field">
+                                    <label htmlFor="config-vencimiento-cortes">
+                                        Vencimiento de cortes acumulados
+                                    </label>
+                                    <select
+                                        id="config-vencimiento-cortes"
+                                        className={loading ? "skeleton" : undefined}
+                                        value={vencimientoPreset}
+                                        disabled={loading || ocupado}
+                                        onChange={(e) => setVencimientoPreset(e.target.value)}
+                                    >
+                                        <option value="">No vencen nunca</option>
+                                        <option value="30">Cada 30 días</option>
+                                        <option value="60">Cada 60 días</option>
+                                        <option value="90">Cada 90 días (3 meses)</option>
+                                        <option value="180">Cada 180 días (6 meses)</option>
+                                        <option value="custom">Personalizado (días)</option>
+                                    </select>
+                                    {vencimientoPreset === "custom" && (
+                                        <input
+                                            type="number"
+                                            min={7}
+                                            max={730}
+                                            value={vencimientoPersonalizado}
+                                            disabled={loading || ocupado}
+                                            placeholder="Ej: 45"
+                                            style={{ marginTop: "0.5rem" }}
+                                            onChange={(e) =>
+                                                setVencimientoPersonalizado(e.target.value)
+                                            }
+                                        />
+                                    )}
+                                    <small className="config-logo-hint">
+                                        Si el cliente no vuelve en ese plazo, su contador vuelve a 0
+                                        (se conserva el historial).
+                                    </small>
+                                </div>
+
                                 <div className="section-actions">
                                     <button
                                         type="submit"
@@ -694,7 +736,9 @@ export default function ConfiguracionBarberia() {
                                                             Cortes: {cliente.cortes} · Total:{" "}
                                                             {cliente.total_cortes} · Canjes:{" "}
                                                             {cliente.canjes}
-                                                            {cliente.numero ? ` · Tel: ${cliente.numero}` : ""}
+                                                            {cliente.numero
+                                                                ? ` · Tel: ${cliente.numero}`
+                                                                : ""}
                                                         </div>
                                                     </div>
                                                     <button
@@ -703,7 +747,8 @@ export default function ConfiguracionBarberia() {
                                                         disabled={
                                                             loading ||
                                                             ocupado ||
-                                                            eliminandoClienteId === cliente.cliente_id
+                                                            eliminandoClienteId ===
+                                                                cliente.cliente_id
                                                         }
                                                         onClick={() => handleEliminarCliente(cliente)}
                                                         style={{
